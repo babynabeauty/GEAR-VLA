@@ -1,0 +1,23 @@
+data:
+  source:
+    path: data/my_robot_rlds
+    adapter: my_robot
+    adapter_modules: [gear_vla.examples.minimal_rlds_adapter]
+    action_frequency_hz: 20.0
+    video_frequency_hz: 20.0
+  loader:
+    shuffle: true
+    num_workers: 4
+  robot:
+    kind: sppro
+    image_size: 448
+    # iflybot_vlm checkpoints expose a fixed projector bank. Map a custom
+    # robot into the closest existing branch until a new checkpoint is trained.
+    state_projector_name: sppro_fold_v7
+    is_bimanual: true
+    state_projector_input_dim: 34
+    action_horizon: 30
+    action_style: eef_pose
+    control_reference: anchored_relative
+    rotation_representation: rmat6d
+  norm_stats: artifacts/my_robot_norm.json

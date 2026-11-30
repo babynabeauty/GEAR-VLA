@@ -1,0 +1,133 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from gear_vla.models.gear_vla_config import GearVLAConfig, resolve_model_config
+from gear_vla.shared.paths import resolve_path
+
+from .robot_adapters import RobotPolicyConfig, parse_robot_config
+
+
+@dataclass(frozen=True)
+class PolicyConfig:
+    model: GearVLAConfig
+    robot: RobotPolicyConfig
+    checkpoint_path: str | None = None
+    normalization_path: str | None = None
+    device: str = "cpu"
+    precision: str = "float32"
+    num_steps: int = 5
+    execute_steps: int | None = None
+    replan_interval: int | None = None
+    timeout_s: float = 10.0
+
+    def validate(self) -> None:
+        self.model.validate()
+        self.robot.validate()
+        self.model.state_projector_index(self.robot.state_projector_name)
+        if self.robot.action_horizon != self.model.action_horizon:
+            raise ValueError("Policy robot and model action horizons must match.")
+        if self.num_steps <= 0:
+            raise ValueError("Policy num_steps must be positive.")
+        if self.execute_steps is not None and self.execute_steps <= 0:
+            raise ValueError("execute_steps must be positive.")
+        if self.replan_interval is not None and self.replan_interval <= 0:
+            raise ValueError("replan_interval must be positive.")
+        if self.timeout_s <= 0:
+            raise ValueError("timeout_s must be positive.")
+        if not self.normalization_path:
+            raise ValueError("PolicyConfig requires normalization_path.")
+        if Path(self.normalization_path).suffix.lower() != ".json":
+            raise ValueError(
+                "PolicyConfig normalization_path must point to an explicit JSON file."
+            )
+        if (
+            self.checkpoint_path
+            and Path(self.checkpoint_path).suffix.lower() != ".pt"
+        ):
+            raise ValueError("PolicyConfig checkpoint_path must point to a .pt file.")
+
+    @classmethod
+    def from_mapping(cls, payload: Mapping[str, Any]) -> PolicyConfig:
+        values = dict(payload)
+        if not isinstance(values["model"], GearVLAConfig):
+            values["model"] = GearVLAConfig.from_mapping(values["model"])
+        values["robot"] = parse_robot_config(values["robot"])
+        config = cls(**values)
+        config.validate()
+        return config
+
+
+def get_policy_config(path: str | Path) -> PolicyConfig:
+    config_path = Path(path).expanduser().resolve()
+    payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise TypeError("Policy config must contain a YAML mapping.")
+    payload = dict(payload)
+    root = next(
+        (
+            parent
+            for parent in (config_path.parent, *config_path.parents)
+            if (parent / "pyproject.toml").is_file()
+        ),
+        Path.cwd(),
+    )
+    payload["model"] = resolve_model_config(
+        payload["model"],
+        root=root,
+    )
+    payload["robot"] = parse_robot_config(payload["robot"])
+    for field_name in (
+        "checkpoint_path",
+        "normalization_path",
+    ):
+        if not payload.get(field_name):
+            continue
+        payload[field_name] = str(resolve_path(payload[field_name], root=root).resolve())
+    config = PolicyConfig(**payload)
+    config.validate()
+    return config
+
+
+def resolve_policy_checkpoint_path(
+    config: PolicyConfig,
+    checkpoint_path: str | Path | None = None,
+) -> Path:
+    """Resolve one explicit policy checkpoint without allowing hidden overrides."""
+
+    config.validate()
+    configured = (
+        Path(config.checkpoint_path).expanduser().resolve()
+        if config.checkpoint_path
+        else None
+    )
+    requested = (
+        Path(checkpoint_path).expanduser().resolve()
+        if checkpoint_path is not None
+        else None
+    )
+    if configured is not None and requested is not None and configured != requested:
+        raise ValueError(
+            "checkpoint_path cannot override the checkpoint pinned by PolicyConfig."
+        )
+    resolved = requested or configured
+    if resolved is None:
+        raise ValueError(
+            "Policy checkpoint_path is required in the config or as --checkpoint."
+        )
+    if resolved.suffix.lower() != ".pt":
+        raise ValueError(f"Policy checkpoint_path must point to a .pt file: {resolved}")
+    return resolved
+
+
+__all__ = [
+    "PolicyConfig",
+    "get_policy_config",
+    "parse_robot_config",
+    "resolve_policy_checkpoint_path",
+]

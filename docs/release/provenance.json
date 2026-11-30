@@ -1,0 +1,558 @@
+{
+  "schema_version": 2,
+  "audit_date": "2026-11-30",
+  "scope": "Vendored and adapted source, FAST assets and associated license evidence. Revisions identify inspected comparison trees. Historical import commits are recorded only when independently known. SHA-256 values refer to bytes in this source release.",
+  "files": [
+    {
+      "path": "src/gear_vla/models/iflybot_vlm/modeling/configuration_intern_vit.py",
+      "family": "InternVL",
+      "sha256": "22dd687a5f142985407675fc6b1dc688c2ded93e54192543ecf28ef495a6efa8",
+      "upstream": "https://github.com/OpenGVLab/InternVL",
+      "revision": "2410d1dbf208f0e799459aff9376e5747dbf41a2",
+      "license_evidence": "MIT, INTERNVL_LICENSE.txt",
+      "status": "attributed source; comparison revision recorded",
+      "source_references": [],
+      "copyright_lines": [
+        "# Copyright (c) 2024 OpenGVLab"
+      ],
+      "upstream_file": "internvl_chat/internvl/model/internvl_chat/configuration_intern_vit.py",
+      "upstream_blob": "7e630c456eb9cf350e55bf850c3ff72f445a7e17",
+      "source_url": "https://github.com/OpenGVLab/InternVL/blob/2410d1dbf208f0e799459aff9376e5747dbf41a2/internvl_chat/internvl/model/internvl_chat/configuration_intern_vit.py"
+    },
+    {
+      "path": "src/gear_vla/models/iflybot_vlm/modeling/configuration_internvl_chat.py",
+      "family": "InternVL",
+      "sha256": "6524e6deae6c318543d1022a599f011120f5a970eaa25f1118e7f5d0e346710c",
+      "upstream": "https://github.com/OpenGVLab/InternVL",
+      "revision": "2410d1dbf208f0e799459aff9376e5747dbf41a2",
+      "license_evidence": "MIT, INTERNVL_LICENSE.txt",
+      "status": "attributed source; comparison revision recorded",
+      "source_references": [],
+      "copyright_lines": [
+        "# Copyright (c) 2024 OpenGVLab"
+      ],
+      "upstream_file": "internvl_chat/internvl/model/internvl_chat/configuration_internvl_chat.py",
+      "upstream_blob": "80abf7cba9ca0a710ea1cccdb851041c01d15c9b",
+      "source_url": "https://github.com/OpenGVLab/InternVL/blob/2410d1dbf208f0e799459aff9376e5747dbf41a2/internvl_chat/internvl/model/internvl_chat/configuration_internvl_chat.py"
+    },
+    {
+      "path": "src/gear_vla/models/iflybot_vlm/modeling/modeling_intern_vit.py",
+      "family": "InternVL",
+      "sha256": "d3e0f68f29e86be1f3e6e101dc45303ec24e5115e0034de101665972576eb348",
+      "upstream": "https://github.com/OpenGVLab/InternVL",
+      "revision": "2410d1dbf208f0e799459aff9376e5747dbf41a2",
+      "license_evidence": "MIT, INTERNVL_LICENSE.txt",
+      "status": "attributed source; comparison revision recorded",
+      "source_references": [],
+      "copyright_lines": [
+        "# Copyright (c) 2024 OpenGVLab"
+      ],
+      "upstream_file": "internvl_chat/internvl/model/internvl_chat/modeling_intern_vit.py",
+      "upstream_blob": "233b0293451a13c7b5211d65633deb73a13b240c",
+      "source_url": "https://github.com/OpenGVLab/InternVL/blob/2410d1dbf208f0e799459aff9376e5747dbf41a2/internvl_chat/internvl/model/internvl_chat/modeling_intern_vit.py"
+    },
+    {
+      "path": "src/gear_vla/models/iflybot_vlm/modeling/modeling_internvl_chat.py",
+      "family": "InternVL",
+      "sha256": "76fe595f04acd077d168f038a15c697d1c66093a0c000bffb0568dfa90095ba8",
+      "upstream": "https://github.com/OpenGVLab/InternVL",
+      "revision": "2410d1dbf208f0e799459aff9376e5747dbf41a2",
+      "license_evidence": "MIT, INTERNVL_LICENSE.txt",
+      "status": "attributed source; comparison revision recorded",
+      "source_references": [],
+      "copyright_lines": [
+        "# Copyright (c) 2024 OpenGVLab"
+      ],
+      "upstream_file": "internvl_chat/internvl/model/internvl_chat/modeling_internvl_chat.py",
+      "upstream_blob": "53f97396c36cb7c12975b35675e8321d76643a9a",
+      "source_url": "https://github.com/OpenGVLab/InternVL/blob/2410d1dbf208f0e799459aff9376e5747dbf41a2/internvl_chat/internvl/model/internvl_chat/modeling_internvl_chat.py"
+    },
+    {
+      "path": "src/gear_vla/models/iflybot_vlm/modeling/conversation.py",
+      "family": "FastChat",
+      "sha256": "b1b9f280e9cb9211e519e2b8071002b57cc742aadb2f49b05fa674ee3c7d83ee",
+      "upstream": "https://github.com/lm-sys/FastChat",
+      "revision": "587d5cfa1609a43d192cedb8441cac3c17db105d",
+      "license_evidence": "Apache-2.0, FASTCHAT_LICENSE.txt",
+      "status": "attributed source; comparison revision recorded",
+      "source_references": [
+        "https://github.com/lm-sys/FastChat/blob/main/fastchat/conversation.py",
+        "https://huggingface.co/THUDM/chatglm-6b/blob/1d240ba371910e9282298d4592532d7f0f3e9f3e/modeling_chatglm.py#L1302-L1308",
+        "https://huggingface.co/THUDM/chatglm2-6b/blob/e186c891cf64310ac66ef10a87e6635fa6c2a579/modeling_chatglm.py#L926",
+        "https://huggingface.co/internlm/internlm-chat-7b-8k/blob/bd546fa984b4b0b86958f56bf37f94aa75ab8831/modeling_internlm.py#L771"
+      ],
+      "copyright_lines": [],
+      "upstream_file": "fastchat/conversation.py",
+      "upstream_blob": "4a46103ec291bb36ff0a2d496b5f4ae9e8806d40",
+      "source_url": "https://github.com/lm-sys/FastChat/blob/587d5cfa1609a43d192cedb8441cac3c17db105d/fastchat/conversation.py"
+    },
+    {
+      "path": "third_party/physical_intelligence_fast/LICENSE",
+      "family": "FAST",
+      "sha256": "28493f25d485e2914f98f0d199e60ff4cadc0a2ecbfd51448332178104a9d280",
+      "upstream": "https://huggingface.co/physical-intelligence/fast",
+      "revision": "ec4d7aa71691cac0b8bed6942be45684db2110f4",
+      "license_evidence": "Apache-2.0 in upstream model card; license copy or local package marker",
+      "status": "distribution addition",
+      "source_references": [
+        "http://www.apache.org/licenses/",
+        "http://www.apache.org/licenses/LICENSE-2.0"
+      ],
+      "copyright_lines": [
+        "\"Licensor\" shall mean the copyright owner or entity authorized by the",
+        "copyright owner that is granting the License.",
+        "made available under the License, as indicated by a copyright notice that is",
+        "inclusion in the Work by the copyright owner or by an individual or Legal",
+        "Entity authorized to submit on behalf of the copyright owner. \"Submitted\"",
+        "or otherwise designated in writing by the copyright owner as \"Not a",
+        "2. Grant of Copyright License. Subject to the terms and conditions of this",
+        "non-exclusive, no-charge, royalty-free, irrevocable copyright license to"
+      ]
+    },
+    {
+      "path": "third_party/physical_intelligence_fast/README.md",
+      "family": "FAST",
+      "sha256": "058457c9848cfa710272f12d50459886099344955942f4321dd4fb02ef70faa5",
+      "upstream": "https://huggingface.co/physical-intelligence/fast",
+      "revision": "ec4d7aa71691cac0b8bed6942be45684db2110f4",
+      "license_evidence": "Apache-2.0, upstream model card and bundled license",
+      "status": "adapted documentation",
+      "source_references": [
+        "https://www.pi.website/research/fast"
+      ],
+      "copyright_lines": [],
+      "upstream_file": "README.md",
+      "upstream_blob": "9f5b88dfcf4374db4078e570114bd73ad901f8e4",
+      "source_url": "https://huggingface.co/physical-intelligence/fast/blob/ec4d7aa71691cac0b8bed6942be45684db2110f4/README.md"
+    },
+    {
+      "path": "third_party/physical_intelligence_fast/__init__.py",
+      "family": "FAST",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "upstream": "https://huggingface.co/physical-intelligence/fast",
+      "revision": "ec4d7aa71691cac0b8bed6942be45684db2110f4",
+      "license_evidence": "Apache-2.0 in upstream model card; license copy or local package marker",
+      "status": "distribution addition",
+      "source_references": [],
+      "copyright_lines": []
+    },
+    {
+      "path": "third_party/physical_intelligence_fast/processing_action_tokenizer.py",
+      "family": "FAST",
+      "sha256": "6f021ca1f4c1b194ab6fa399d80baf3d642eadb17efb8f73301e4ac401522c20",
+      "upstream": "https://huggingface.co/physical-intelligence/fast",
+      "revision": "ec4d7aa71691cac0b8bed6942be45684db2110f4",
+      "license_evidence": "Apache-2.0, upstream model card and bundled license",
+      "status": "identical Git blob",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "processing_action_tokenizer.py",
+      "upstream_blob": "0819e6c2e5cf5c900a49c8705755b6bf0fb995ea",
+      "source_url": "https://huggingface.co/physical-intelligence/fast/blob/ec4d7aa71691cac0b8bed6942be45684db2110f4/processing_action_tokenizer.py"
+    },
+    {
+      "path": "third_party/physical_intelligence_fast/processor_config.json",
+      "family": "FAST",
+      "sha256": "f40cfbb1020858fe1d48c0f946b0c1315a90d6e84aa82710036f24f4c167706a",
+      "upstream": "https://huggingface.co/physical-intelligence/fast",
+      "revision": "ec4d7aa71691cac0b8bed6942be45684db2110f4",
+      "license_evidence": "Apache-2.0, upstream model card and bundled license",
+      "status": "identical Git blob",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "processor_config.json",
+      "upstream_blob": "14a9432d9b92bff964ed9548480b60867253603c",
+      "source_url": "https://huggingface.co/physical-intelligence/fast/blob/ec4d7aa71691cac0b8bed6942be45684db2110f4/processor_config.json"
+    },
+    {
+      "path": "third_party/physical_intelligence_fast/special_tokens_map.json",
+      "family": "FAST",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+      "upstream": "https://huggingface.co/physical-intelligence/fast",
+      "revision": "ec4d7aa71691cac0b8bed6942be45684db2110f4",
+      "license_evidence": "Apache-2.0, upstream model card and bundled license",
+      "status": "identical Git blob",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "special_tokens_map.json",
+      "upstream_blob": "0967ef424bce6791893e9a57bb952f80fd536e93",
+      "source_url": "https://huggingface.co/physical-intelligence/fast/blob/ec4d7aa71691cac0b8bed6942be45684db2110f4/special_tokens_map.json"
+    },
+    {
+      "path": "third_party/physical_intelligence_fast/tokenizer.json",
+      "family": "FAST",
+      "sha256": "6507dd709287fd018882120c0071787f1f62bad9f180f1e8c5235bda1b71fa78",
+      "upstream": "https://huggingface.co/physical-intelligence/fast",
+      "revision": "ec4d7aa71691cac0b8bed6942be45684db2110f4",
+      "license_evidence": "Apache-2.0, upstream model card and bundled license",
+      "status": "identical Git blob",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "tokenizer.json",
+      "upstream_blob": "b9bf0e5464a5c0cda0a00eb2145b898591db51f1",
+      "source_url": "https://huggingface.co/physical-intelligence/fast/blob/ec4d7aa71691cac0b8bed6942be45684db2110f4/tokenizer.json"
+    },
+    {
+      "path": "third_party/physical_intelligence_fast/tokenizer_config.json",
+      "family": "FAST",
+      "sha256": "b4030e2a13a0dea22e99d54c086fb320c71e66ad034ac4eba4301a0a27d5e5cd",
+      "upstream": "https://huggingface.co/physical-intelligence/fast",
+      "revision": "ec4d7aa71691cac0b8bed6942be45684db2110f4",
+      "license_evidence": "Apache-2.0, upstream model card and bundled license",
+      "status": "identical Git blob",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "tokenizer_config.json",
+      "upstream_blob": "4fc5c94fbffea35fc6138f8ff5883514a4ffa47f",
+      "source_url": "https://huggingface.co/physical-intelligence/fast/blob/ec4d7aa71691cac0b8bed6942be45684db2110f4/tokenizer_config.json"
+    },
+    {
+      "path": "src/gear_vla/models/action_tokenizer/lapa/__init__.py",
+      "family": "GearVLA codec integration",
+      "sha256": "d50c7f4d4df8db41ea316488a0b11837b5384cdb63407e0f81f9128592dd6dc1",
+      "upstream": null,
+      "revision": null,
+      "license_evidence": "GearVLA loader or package exports. Adapted model implementations are recorded separately.",
+      "status": "source-snapshot integration",
+      "source_references": [],
+      "copyright_lines": []
+    },
+    {
+      "path": "src/gear_vla/models/action_tokenizer/lapa/attention.py",
+      "family": "LAPA",
+      "sha256": "c4e08aae012458ab4bdb384c2c707d03016af2baae2ac84151655f6007edf9c3",
+      "upstream": "https://github.com/LatentActionPretraining/LAPA",
+      "revision": "46aca51d7faebcec02d7d323bbb3820c2df07bc6",
+      "license_evidence": "MIT, LAPA_LICENSE.txt; MIT, PHENAKI_LICENSE.txt",
+      "status": "adapted; upstream reference verified",
+      "source_references": [
+        "https://arxiv.org/abs/2111.09883"
+      ],
+      "copyright_lines": [
+        "# Copyright (c) 2024 Seonghyeon Ye and Joel Jang. MIT license.",
+        "# LAPA acknowledges Phenaki, copyright (c) 2022 Phil Wang, MIT license."
+      ],
+      "upstream_file": "laq/laq_model/attention.py",
+      "upstream_blob": "b780b2f8e8a524fb2491925ff9c7555c03cd8d49",
+      "source_url": "https://github.com/LatentActionPretraining/LAPA/blob/46aca51d7faebcec02d7d323bbb3820c2df07bc6/laq/laq_model/attention.py",
+      "additional_sources": [
+        {
+          "repository": "https://github.com/lucidrains/phenaki-pytorch",
+          "revision": "9415d4e6e808d941f827c2926e72f43a434eedb1",
+          "path": "phenaki_pytorch/attention.py",
+          "git_blob": "9628521bad330f8d23a68206d90abc37a5c525d2",
+          "url": "https://github.com/lucidrains/phenaki-pytorch/blob/9415d4e6e808d941f827c2926e72f43a434eedb1/phenaki_pytorch/attention.py"
+        }
+      ]
+    },
+    {
+      "path": "src/gear_vla/models/action_tokenizer/lapa/blocks.py",
+      "family": "UniVLA",
+      "sha256": "3f38c1d6b79a7fcd0f9a1b2fd0a3fb23c3120bf7b96f8d923327008c62b3ee7b",
+      "upstream": "https://github.com/OpenDriveLab/UniVLA",
+      "revision": "0ab9e9dd3074ffa14fdd1a00aa2aa84e4f8e1352",
+      "license_evidence": "Apache-2.0, UNIVLA_LICENSE.txt",
+      "status": "adapted; upstream reference verified",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "latent_action_model/genie/modules/blocks.py",
+      "upstream_blob": "84532ed47e45a328de9457996793c7cab31a2c8b",
+      "source_url": "https://github.com/OpenDriveLab/UniVLA/blob/0ab9e9dd3074ffa14fdd1a00aa2aa84e4f8e1352/latent_action_model/genie/modules/blocks.py"
+    },
+    {
+      "path": "src/gear_vla/models/action_tokenizer/lapa/codec.py",
+      "family": "GearVLA codec integration",
+      "sha256": "1c3249214daded76a212b79b843ab604a1642f75cb0a45aac487e811f9047b03",
+      "upstream": null,
+      "revision": null,
+      "license_evidence": "GearVLA loader or package exports. Adapted model implementations are recorded separately.",
+      "status": "source-snapshot integration",
+      "source_references": [],
+      "copyright_lines": []
+    },
+    {
+      "path": "src/gear_vla/models/action_tokenizer/lapa/model.py",
+      "family": "LAPA",
+      "sha256": "9d60cada98b1650bf1182d5939c1943014b16fafa0b58274bba67df6a740d977",
+      "upstream": "https://github.com/LatentActionPretraining/LAPA",
+      "revision": "46aca51d7faebcec02d7d323bbb3820c2df07bc6",
+      "license_evidence": "MIT, LAPA_LICENSE.txt",
+      "status": "adapted; upstream reference verified",
+      "source_references": [],
+      "copyright_lines": [
+        "# Copyright (c) 2024 Seonghyeon Ye and Joel Jang. MIT license."
+      ],
+      "upstream_file": "laq/laq_model/latent_action_quantization.py",
+      "upstream_blob": "653000531a40a711ff8acf6eeb7c22d21aea662b",
+      "source_url": "https://github.com/LatentActionPretraining/LAPA/blob/46aca51d7faebcec02d7d323bbb3820c2df07bc6/laq/laq_model/latent_action_quantization.py"
+    },
+    {
+      "path": "src/gear_vla/models/action_tokenizer/lapa/nsvq.py",
+      "family": "LAPA",
+      "sha256": "2b6ea3d8d7ad0f530281a1d9e891ad1f8b8ddd916c6322bc521a732e8ef7e826",
+      "upstream": "https://github.com/LatentActionPretraining/LAPA",
+      "revision": "46aca51d7faebcec02d7d323bbb3820c2df07bc6",
+      "license_evidence": "MIT, LAPA_LICENSE.txt; MIT, NSVQ_LICENSE.txt",
+      "status": "adapted; upstream reference verified",
+      "source_references": [
+        "https://github.com/MHVali/Noise-Substitution-in-Vector-Quantization/blob/main/NSVQ.py"
+      ],
+      "copyright_lines": [
+        "# Copyright (c) 2024 Seonghyeon Ye and Joel Jang. MIT license.",
+        "# NSVQ copyright (c) 2022-present Mohammad Hassan Vali. MIT license."
+      ],
+      "upstream_file": "laq/laq_model/nsvq.py",
+      "upstream_blob": "cdec98c03dc742f139be41cf0a708eeea8e9d725",
+      "source_url": "https://github.com/LatentActionPretraining/LAPA/blob/46aca51d7faebcec02d7d323bbb3820c2df07bc6/laq/laq_model/nsvq.py",
+      "additional_sources": [
+        {
+          "repository": "https://github.com/MHVali/Noise-Substitution-in-Vector-Quantization",
+          "license_record": "NSVQ",
+          "path": "NSVQ.py"
+        }
+      ]
+    },
+    {
+      "path": "src/gear_vla/models/action_tokenizer/lapa/univla.py",
+      "family": "UniVLA",
+      "sha256": "6f3c4fe2771994b78e4d64175f3542eb022867940f881b34c256d52f76c49422",
+      "upstream": "https://github.com/OpenDriveLab/UniVLA",
+      "revision": "0ab9e9dd3074ffa14fdd1a00aa2aa84e4f8e1352",
+      "license_evidence": "Apache-2.0, UNIVLA_LICENSE.txt",
+      "status": "adapted; upstream reference verified",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "latent_action_model/genie/modules/lam.py",
+      "upstream_blob": "a16b8a0b6fa7eca3f283308b3c3899d7b1db4b6e",
+      "source_url": "https://github.com/OpenDriveLab/UniVLA/blob/0ab9e9dd3074ffa14fdd1a00aa2aa84e4f8e1352/latent_action_model/genie/modules/lam.py"
+    },
+    {
+      "path": "examples/libero/evaluate.py",
+      "family": "StarVLA-derived evaluation",
+      "sha256": "e5e772e1c8e14672d0d70383a259dae035d99577e7b78799a278547733407f38",
+      "upstream": "https://github.com/starVLA/starVLA",
+      "revision": "fcb00759f3b0fcc02aae71cc67aa7a3306317d5a",
+      "license_evidence": "StarVLA LICENSE including attribution/history conditions, STARVLA_LICENSE.txt",
+      "status": "credited evaluation adapter; two upstream changes separately retained and verified",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "examples/simBenchmarks/LIBERO/eval_files/eval_libero.py",
+      "upstream_blob": "6194d2ea35d7a67bfa081c35f1a444a2a397acb4",
+      "source_url": "https://github.com/starVLA/starVLA/blob/fcb00759f3b0fcc02aae71cc67aa7a3306317d5a/examples/simBenchmarks/LIBERO/eval_files/eval_libero.py",
+      "historical_import_revision": null
+    },
+    {
+      "path": "examples/libero/runtime_environment.py",
+      "family": "StarVLA-derived evaluation",
+      "sha256": "ce068f4359e3dcd930efe4f8ce9c8d432c9f4e07eeba3c4e4fda93e43d242727",
+      "upstream": "https://github.com/starVLA/starVLA",
+      "revision": "fcb00759f3b0fcc02aae71cc67aa7a3306317d5a",
+      "license_evidence": "StarVLA LICENSE including attribution/history conditions, STARVLA_LICENSE.txt",
+      "status": "credited evaluation adapter; two upstream changes separately retained and verified",
+      "source_references": [],
+      "copyright_lines": [],
+      "upstream_file": "examples/simBenchmarks/LIBERO/eval_files/eval_libero.py",
+      "upstream_blob": "6194d2ea35d7a67bfa081c35f1a444a2a397acb4",
+      "source_url": "https://github.com/starVLA/starVLA/blob/fcb00759f3b0fcc02aae71cc67aa7a3306317d5a/examples/simBenchmarks/LIBERO/eval_files/eval_libero.py",
+      "historical_import_revision": null
+    },
+    {
+      "path": "src/gear_vla/serving/serialization.py",
+      "family": "OpenPI / msgpack-numpy",
+      "source_references": [],
+      "upstream": "https://github.com/Physical-Intelligence/openpi",
+      "revision": "215abfb217dbac7d5f1273282331b9b1866c0479",
+      "upstream_file": "packages/openpi-client/src/openpi_client/msgpack_numpy.py",
+      "upstream_blob": "007f755edf54565579376b077eec7f7f715e1b96",
+      "source_url": "https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/packages/openpi-client/src/openpi_client/msgpack_numpy.py",
+      "license_evidence": "OpenPI Apache-2.0 plus msgpack-numpy BSD-3-Clause; license texts ship with each distribution",
+      "status": "adapted; upstream reference verified",
+      "additional_sources": [
+        {
+          "repository": "https://github.com/lebedov/msgpack-numpy",
+          "revision": "20c5e5b4730d910ce3b51433598f978bd5dbb12e",
+          "path": "LICENSE.md",
+          "git_blob": "e74fcfc1184b4e8c57827b715554111f5f197f8c",
+          "url": "https://github.com/lebedov/msgpack-numpy/blob/20c5e5b4730d910ce3b51433598f978bd5dbb12e/LICENSE.md"
+        }
+      ],
+      "sha256": "a83910225d9adfeeae846fa949e993227f9346c66cad01c87df1730fa915fcf0",
+      "copyright_lines": [
+        "# msgpack-numpy, copyright (c) 2013-2022 Lev E. Givon (BSD-3-Clause)."
+      ]
+    },
+    {
+      "path": "packages/gear-vla-client/src/gear_vla_client/serialization.py",
+      "family": "OpenPI / msgpack-numpy",
+      "source_references": [],
+      "upstream": "https://github.com/Physical-Intelligence/openpi",
+      "revision": "215abfb217dbac7d5f1273282331b9b1866c0479",
+      "upstream_file": "packages/openpi-client/src/openpi_client/msgpack_numpy.py",
+      "upstream_blob": "007f755edf54565579376b077eec7f7f715e1b96",
+      "source_url": "https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/packages/openpi-client/src/openpi_client/msgpack_numpy.py",
+      "license_evidence": "OpenPI Apache-2.0 plus msgpack-numpy BSD-3-Clause; license texts ship with each distribution",
+      "status": "adapted; upstream reference verified",
+      "additional_sources": [
+        {
+          "repository": "https://github.com/lebedov/msgpack-numpy",
+          "revision": "20c5e5b4730d910ce3b51433598f978bd5dbb12e",
+          "path": "LICENSE.md",
+          "git_blob": "e74fcfc1184b4e8c57827b715554111f5f197f8c",
+          "url": "https://github.com/lebedov/msgpack-numpy/blob/20c5e5b4730d910ce3b51433598f978bd5dbb12e/LICENSE.md"
+        }
+      ],
+      "sha256": "9205c0a9ac513e2e2a9c22f419f84403d1304c501c73b85c0ff9defcec65e9b9",
+      "copyright_lines": [
+        "# msgpack-numpy, copyright (c) 2013-2022 Lev E. Givon (BSD-3-Clause)."
+      ]
+    },
+    {
+      "path": "src/gear_vla/serving/websocket_policy_server.py",
+      "family": "OpenPI WebSocket serving",
+      "sha256": "7bb355a2d1895df56f350ec5d5471076372b8801f7c197d4c8b450de62e739bc",
+      "upstream": "https://github.com/Physical-Intelligence/openpi",
+      "revision": "215abfb217dbac7d5f1273282331b9b1866c0479",
+      "upstream_file": "src/openpi/serving/websocket_policy_server.py",
+      "upstream_blob": "bdefa98b879323aca449550bf1985ae877eddd83",
+      "source_url": "https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/src/openpi/serving/websocket_policy_server.py",
+      "license_evidence": "Apache-2.0, OPENPI_LICENSE.txt",
+      "status": "attributed protocol and handler sections",
+      "source_references": [],
+      "copyright_lines": []
+    }
+  ],
+  "license_verifications": {
+    "NSVQ": {
+      "repository": "MHVali/Noise-Substitution-in-Vector-Quantization",
+      "url": "https://github.com/MHVali/Noise-Substitution-in-Vector-Quantization/blob/7773db022304c1d2b789900244363a5726829964/LICENSE.txt",
+      "license_blob": "2c1b160849c7f2c00410fec3642dfaac10d967be",
+      "license_commit": "7773db022304c1d2b789900244363a5726829964",
+      "checked_on": "2026-11-27",
+      "local_path": "third_party/licenses/NSVQ_LICENSE.txt",
+      "sha256": "058b266eb64625c0f0eb79b625386b2f9820e65315b6d0ca1bb2f052103756c4"
+    },
+    "LAPA": {
+      "repository": "LatentActionPretraining/LAPA",
+      "license_commit": "46aca51d7faebcec02d7d323bbb3820c2df07bc6",
+      "url": "https://github.com/LatentActionPretraining/LAPA/blob/46aca51d7faebcec02d7d323bbb3820c2df07bc6/LICENSE",
+      "license_blob": "0ca1da9a265ac069132709cd991920523ed41ef0",
+      "local_path": "third_party/licenses/LAPA_LICENSE.txt",
+      "sha256": "eaddba294395180178da9678b1dc29c5ae2ce73a38f02d962cce36f6a3cc85e5",
+      "checked_on": "2026-11-30"
+    },
+    "UniVLA": {
+      "repository": "OpenDriveLab/UniVLA",
+      "license_commit": "0ab9e9dd3074ffa14fdd1a00aa2aa84e4f8e1352",
+      "url": "https://github.com/OpenDriveLab/UniVLA/blob/0ab9e9dd3074ffa14fdd1a00aa2aa84e4f8e1352/LICENSE",
+      "license_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "local_path": "third_party/licenses/UNIVLA_LICENSE.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "checked_on": "2026-11-30"
+    },
+    "OpenPI": {
+      "repository": "Physical-Intelligence/openpi",
+      "license_commit": "215abfb217dbac7d5f1273282331b9b1866c0479",
+      "url": "https://github.com/Physical-Intelligence/openpi/blob/215abfb217dbac7d5f1273282331b9b1866c0479/LICENSE",
+      "license_blob": "f49a4e16e68b128803cc2dcea614603632b04eac",
+      "local_path": "packages/gear-vla-client/licenses/OPENPI_LICENSE.txt",
+      "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+      "checked_on": "2026-11-30"
+    },
+    "msgpack-numpy": {
+      "repository": "lebedov/msgpack-numpy",
+      "license_commit": "20c5e5b4730d910ce3b51433598f978bd5dbb12e",
+      "url": "https://github.com/lebedov/msgpack-numpy/blob/20c5e5b4730d910ce3b51433598f978bd5dbb12e/LICENSE.md",
+      "license_blob": "e74fcfc1184b4e8c57827b715554111f5f197f8c",
+      "local_path": "packages/gear-vla-client/licenses/MSGPACK_NUMPY_LICENSE.md",
+      "sha256": "509aa7af19ae2b5b1681b22b969627ee9e1fd15ff7ea5bf9f6e301fc44d5a6c2",
+      "checked_on": "2026-11-30"
+    },
+    "StarVLA": {
+      "repository": "starVLA/starVLA",
+      "license_commit": "fcb00759f3b0fcc02aae71cc67aa7a3306317d5a",
+      "url": "https://github.com/starVLA/starVLA/blob/fcb00759f3b0fcc02aae71cc67aa7a3306317d5a/LICENSE",
+      "license_blob": "c636f73528f042c33c1e9a502a0f685316e44a11",
+      "local_path": "third_party/licenses/STARVLA_LICENSE.txt",
+      "sha256": "6ca01970c4e66d2d5bebd0a00b55de5b4081017e0f0c97ddb415cda28e3e8ffa",
+      "checked_on": "2026-11-30"
+    },
+    "VGGT (external dependency)": {
+      "repository": "facebookresearch/vggt",
+      "license_commit": "a288dd0f14786c93483e45524328726ab7b1b4ce",
+      "url": "https://github.com/facebookresearch/vggt/blob/a288dd0f14786c93483e45524328726ab7b1b4ce/LICENSE.txt",
+      "license_blob": "079cb728fea5b11bb46c0c9f6ad4b3d2e4d216c7",
+      "local_path": "src/gear_vla/models/iflybot_vlm/modeling/vggt/LICENSE.txt",
+      "sha256": "b94e46746792d1adfa0ebdbccada5d4576d244ae230be9de8a46b5868fff001b",
+      "checked_on": "2026-11-30"
+    },
+    "Phenaki": {
+      "repository": "lucidrains/phenaki-pytorch",
+      "license_commit": "9415d4e6e808d941f827c2926e72f43a434eedb1",
+      "url": "https://github.com/lucidrains/phenaki-pytorch/blob/9415d4e6e808d941f827c2926e72f43a434eedb1/LICENSE",
+      "license_blob": "272afdf8f32f26f6bc221715fcefb4f8d7e31bc9",
+      "local_path": "third_party/licenses/PHENAKI_LICENSE.txt",
+      "sha256": "c590e42ada471364cf0807aa29ed5f8dda4a7ab9e5d585be774d63ff596d9005",
+      "checked_on": "2026-11-30"
+    },
+    "InternVL": {
+      "repository": "OpenGVLab/InternVL",
+      "license_commit": "2410d1dbf208f0e799459aff9376e5747dbf41a2",
+      "url": "https://github.com/OpenGVLab/InternVL/blob/2410d1dbf208f0e799459aff9376e5747dbf41a2/LICENSE",
+      "license_blob": "2925d85d93cee75efe0af95f749d07e338e09d11",
+      "local_path": "third_party/licenses/INTERNVL_LICENSE.txt",
+      "sha256": "8f03d25fbcffafa2254d4d1414bf2a38423a966006b4a6964ee21f728d610bff",
+      "checked_on": "2026-11-30"
+    },
+    "FastChat": {
+      "repository": "lm-sys/FastChat",
+      "license_commit": "587d5cfa1609a43d192cedb8441cac3c17db105d",
+      "url": "https://github.com/lm-sys/FastChat/blob/587d5cfa1609a43d192cedb8441cac3c17db105d/LICENSE",
+      "license_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "local_path": "third_party/licenses/FASTCHAT_LICENSE.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "checked_on": "2026-11-30"
+    }
+  },
+  "external_dependencies": {
+    "VGGT": {
+      "repository": "https://github.com/facebookresearch/vggt",
+      "revision": "a288dd0f14786c93483e45524328726ab7b1b4ce",
+      "install_requirement": "requirements/vggt.txt",
+      "local_adapter": "src/gear_vla/models/iflybot_vlm/modeling/vggt/__init__.py",
+      "license_record": "VGGT (external dependency)",
+      "redistributed_implementation": false,
+      "upstream_python_files_compared": 41
+    }
+  },
+  "publication_history": {
+    "snapshot_commit_in_input_zip": "15fca587feb4c9f93487e6250e8b3f789359b183",
+    "starvla_branch": "starVLA_dev",
+    "historical_gearvla_import_commit": null,
+    "strategy": "Standalone snapshot root with two separately attributed upstream commits replayed in original order",
+    "snapshot_base": {
+      "upstream_commit": "13d8ad43eb4128554c57227507055ecf9c3a62a2",
+      "publication_commit": "d47acb103a68b78267a8d58bacaba2464670180d",
+      "tree": "779083f4bcc787d1c6684a5f75a1022572a6b6cc"
+    },
+    "retained_commits": [
+      {
+        "upstream_commit": "99764f57339d2d5e1e74f075d32066c5edac78ef",
+        "rebased_commit": "42ee421ad9167be68e60ae830ebf1b6adcfa6cd4",
+        "tree": "b8b873e87b07a1d324546d3086c476839eeeafc8"
+      },
+      {
+        "upstream_commit": "fcb00759f3b0fcc02aae71cc67aa7a3306317d5a",
+        "rebased_commit": "bd08ffd68969073a8fade901cdfc4750961f521c",
+        "tree": "83f8e5b9c7753458c2b84ed36319705fb0e127ac"
+      }
+    ],
+    "release_parent": "bd08ffd68969073a8fade901cdfc4750961f521c"
+  },
+  "corrected_digest": {
+    "path": "examples/libero/evaluate.py",
+    "previous_snapshot": "304405a285645227b780a6d9b71c55fccd997820",
+    "previous_sha256": "5d8e0f3813fdb48e44aec483b0d8b4277aa3d9fd0737e1774aa105f8e7b8593b",
+    "preview_sha256": "e5e772e1c8e14672d0d70383a259dae035d99577e7b78799a278547733407f38",
+    "change": "Added simulator version and LIBERO source metadata, and recorded the action chunk execution length."
+  }
+}

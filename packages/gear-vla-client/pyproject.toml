@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gear-vla-client"
+version = "0.1.0"
+description = "Lightweight NumPy and WebSocket client for GearVLA policies"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = [
+    "msgpack>=1.0",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "websockets>=15",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = false
+
+[project.optional-dependencies]
+libero = ["tensorflow>=2.15,<2.17"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["gear_vla_client*"]
+namespaces = false
+
+[tool.setuptools.data-files]
+"share/gear-vla-client" = ["THIRD_PARTY_NOTICES.md"]
+"share/gear-vla-client/licenses" = ["licenses/OPENPI_LICENSE.txt", "licenses/MSGPACK_NUMPY_LICENSE.md"]
