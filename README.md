@@ -61,13 +61,13 @@ For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, 
 
 ## Evaluation
 
-The evaluation record included here covers 40 tasks with one rollout per task and seed 7. The same GEAR-VLA-LIBERO policy was used for all four suites.
+The table reports successful rollouts out of total rollouts. The overall score combines the four standard ten-task suites. LIBERO-90 is scored separately.
 
-| Spatial | Object | Goal | Long | Overall |
-| ---: | ---: | ---: | ---: | ---: |
-| 10/10 | 8/10 | 9/10 | 8/10 | **35/40 (87.5%)** |
+| Spatial | Object | Goal | Long | Four-suite overall | LIBERO-90 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10/10 | 10/10 | 10/10 | 8/10 | **38/40 (95%)** | **90/90 (100%)** |
 
-[Evaluation protocol and per-task outcomes](docs/libero_results.md)
+[Evaluation details and run records](docs/libero_results.md)
 
 ## Examples
 

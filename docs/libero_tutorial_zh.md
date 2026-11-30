@@ -44,7 +44,9 @@ python examples/libero/summarize_results.py \
   --output runs/libero_eval/summary.json
 ```
 
-相机提供头部和左腕视图，输入尺寸为 448 × 448。状态以 `osc_grip_site` 为基准。模型每次预测 30 个动作，客户端以 30 Hz 执行前 15 个后重新规划。仓库记录的四套结果为 Spatial 10/10、Object 8/10、Goal 9/10、Long 8/10。[逐任务结果和评测条件](libero_results.md)
+相机提供头部和左腕视图，输入尺寸为 448 × 448。状态以 `osc_grip_site` 为基准。模型每次预测 30 个动作，客户端以 30 Hz 执行前 15 个后重新规划。
+
+项目报告的结果为 Spatial 10/10、Object 10/10、Goal 10/10、Long 8/10，四套合计 **38/40（95%）**。LIBERO-90 单独计分，为 **90/90（100%）**。[评测明细和历史记录](libero_results.md)
 
 ## 使用自己的数据微调
 

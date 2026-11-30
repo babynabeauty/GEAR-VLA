@@ -17,7 +17,7 @@ snapshot_download(
 )
 ```
 
-The action expert and robot-state projector are supplied in a separate policy checkpoint. To use the policy from the [four-suite evaluation](../../docs/libero_results.md), place its weight file and the normalization JSON from the same run here:
+The action expert and robot-state projector are supplied in a separate policy checkpoint. To use the policy from the [archived four-suite run](../../docs/libero_results.md#archived-four-suite-run), place its weight file and the normalization JSON from the same run here:
 
 ```text
 checkpoints/
