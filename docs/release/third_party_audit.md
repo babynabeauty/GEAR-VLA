@@ -34,6 +34,6 @@ git show -s --format=%B HEAD~2
 
 ## Evaluator digest
 
-The old manifest value `5d8e0f3813fdb48e44aec483b0d8b4277aa3d9fd0737e1774aa105f8e7b8593b` matches the evaluator in source snapshot `304405a`. Preview `15fca58` added simulator package versions, the LIBERO source fingerprint and the action chunk execution length. Its evaluator has SHA-256 `e5e772e1c8e14672d0d70383a259dae035d99577e7b78799a278547733407f38`. The new release preserves those bytes.
+The evaluator in source snapshot `304405a` has SHA-256 `5d8e0f3813fdb48e44aec483b0d8b4277aa3d9fd0737e1774aa105f8e7b8593b`. Preview `15fca58` added simulator package versions, the LIBERO source fingerprint and the action chunk execution length. Its evaluator has SHA-256 `e5e772e1c8e14672d0d70383a259dae035d99577e7b78799a278547733407f38`. The current evaluator also writes portable checkpoint and simulator metadata. Its source digest is recorded in the `files` entry for `examples/libero/evaluate.py` in [the provenance inventory](provenance.json).
 
 Run `python scripts/check_wheels.py` to verify the source inventory. Passing both wheel paths also checks their Python sources, license texts and distribution notices against the source tree.
