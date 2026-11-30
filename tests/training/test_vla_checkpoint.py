@@ -56,7 +56,7 @@ def test_model_checkpoint_uses_reference_sections_and_separate_norm(tmp_path: Pa
     assert set(payload) == {"contract", "model"}
     assert set(payload["model"]) == {"vlm", "action_head", "state_projector"}
     assert tuple(payload["model"]["action_head"]) == ("action_scale",)
-    assert path.name == "step-000007-epoch-00-loss=inf.pt"
+    assert path.name == "step-000007.pt"
     assert (path.parent / "latest-checkpoint.pt").is_file()
     assert json.loads((tmp_path / "norm_stats.json").read_text()) == _norm_stats()
 
@@ -91,6 +91,27 @@ def test_initial_weights_load_checkpoint_or_noop(tmp_path: Path) -> None:
     )
     torch.testing.assert_close(target.action_scale, source.action_scale)
     assert target.checkpoint_step == 7
+
+
+def test_release_filename_and_legacy_weights(tmp_path: Path) -> None:
+    config = GearVLAConfig(architecture="debug")
+    model = create_model(config)
+    options = dict(checkpoint_dir=tmp_path, step=7, model=model,
+                   model_config=config, norm_stats=_norm_stats())
+    step_path = save_model_checkpoint(**options)
+    release_path = step_path.rename(step_path.with_name("model.pt"))
+    assert VlaCheckpoint.open(release_path).step == 7
+
+    legacy = step_path.with_name("step-000007-epoch-00-loss=inf.pt")
+    VlaCheckpoint.save(
+        legacy, contract=build_checkpoint_header(), model_state=model.get_checkpoint_weights()
+    )
+    target = create_model(config)
+    VlaCheckpoint.open(legacy).load_into(target)
+    assert target.checkpoint_step == 7
+    torch.testing.assert_close(target.action_scale, model.action_scale)
+    with pytest.raises(FileExistsError, match="already exists"):
+        save_model_checkpoint(**options)
 
 
 def test_checkpoint_loader_requires_a_pt_file(tmp_path: Path) -> None:

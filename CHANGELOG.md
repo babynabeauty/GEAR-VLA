@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## Unreleased
+
+- Training and serving accept named presets or explicit YAML files.
+- New training checkpoints use `step-XXXXXX.pt` and record the step inside the
+  weight file. The loader accepts checkpoints from earlier versions.
+- The model guide links the public GEAR-VLA-9B backbone and documents the
+  weights and statistics required by the LIBERO policy.
+
+## 0.1.0 source release
 
 - Initial source release preparation for GearVLA training, policy serving,
   LIBERO evaluation, and the lightweight robot-side client.

@@ -9,6 +9,7 @@ import yaml
 
 from gear_vla.policies.sppro_policy import SPPROPolicyConfig
 from gear_vla.shared.assets import content_hash
+from gear_vla.shared.recipes import resolve_recipe
 from gear_vla.training.config import DataConfig, RldsSourceConfig, get_config
 
 
@@ -153,8 +154,8 @@ def test_programmatic_data_config_accepts_statistics_without_metadata(tmp_path: 
 @pytest.mark.parametrize(
     "config_path",
     (
-        "configs/stage1/libero_stage1.yaml",
-        "configs/stage2/libero_stage2.yaml",
+        "configs/stage1/gear_vla_libero_align.yaml",
+        "configs/stage2/gear_vla_libero_finetune.yaml",
     ),
 )
 def test_libero_recipe_uses_reference_rlds_settings(config_path: str) -> None:
@@ -164,21 +165,37 @@ def test_libero_recipe_uses_reference_rlds_settings(config_path: str) -> None:
     assert payload["data"]["source"]["private_threadpool_size"] == 1
 
 
+@pytest.mark.parametrize(
+    ("previous", "preset"),
+    [
+        ("libero_stage2", "gear_vla_libero_finetune"),
+        ("libero_stage2_flow_only", "gear_vla_libero_joint"),
+        ("libero_stage2_flow_only_libero_10_drop40", "gear_vla_libero_long"),
+    ],
+)
+def test_training_preset_selects_the_renamed_recipe(previous: str, preset: str) -> None:
+    directory = REPOSITORY_ROOT / "configs/stage2"
+    groups = ("stage1", "stage2")
+    path = resolve_recipe(preset, groups=groups)
+    assert path == resolve_recipe(directory / f"{previous}.yaml", groups=groups)
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["name"] == preset
+
+
 def test_libero_stage2_keeps_fast_context_without_fast_ce() -> None:
     train_payload = yaml.safe_load(
-        (REPOSITORY_ROOT / "configs/stage2/libero_stage2.yaml").read_text(
+        (REPOSITORY_ROOT / "configs/stage2/gear_vla_libero_finetune.yaml").read_text(
             encoding="utf-8"
         )
     )
     policy_payload = yaml.safe_load(
-        (REPOSITORY_ROOT / "configs/policy/libero_policy.yaml").read_text(
+        (REPOSITORY_ROOT / "configs/policy/gear_vla_libero_finetune.yaml").read_text(
             encoding="utf-8"
         )
     )
 
     assert train_payload["weight_loader"] == {
         "kind": "vla_checkpoint",
-        "path": "checkpoints/pretrained-vla.pt",
+        "path": "checkpoints/gear_vla_base/model.pt",
     }
     assert train_payload["model"]["enable_fast_action_tokens"] is True
     assert train_payload["model"]["teacher_force_fast_action_tokens"] is True
@@ -189,7 +206,7 @@ def test_libero_stage2_keeps_fast_context_without_fast_ce() -> None:
     assert train_payload["model"]["objective"]["latent_action_ce_weight"] == 1.0
     assert train_payload["model"]["objective"]["flow_matching_weight"] == 1.0
     assert train_payload["data"]["latent_action_target_source"] == "online"
-    assert train_payload["data"]["latent_action_tokenizer_path"] == "artifacts/dual.ckpt"
+    assert train_payload["data"]["latent_action_tokenizer_path"] == "artifacts/lapa/tokenizer.ckpt"
     assert train_payload["batch_size"] == 1
     assert train_payload["gradient_accumulation_steps"] == 4
     assert (

@@ -1,11 +1,11 @@
-name: gear_vla_libero_stage2_flow_only_libero90
+name: gear_vla_libero_90
 stage: full_policy_finetuning
 model:
   architecture: iflybot_vlm
   action_horizon: 30
   action_dim: 20
   state_dim: 20
-  base_model_path: checkpoints/iflybot_vlm_vggt
+  base_model_path: checkpoints/gear_vla_9b
   gradient_checkpointing: false
   execution:
     run_vlm: true
@@ -73,7 +73,7 @@ data:
     shuffle_buffer_size: 5000
     num_workers: 0
   latent_action_target_source: online
-  latent_action_tokenizer_path: artifacts/dual.ckpt
+  latent_action_tokenizer_path: artifacts/lapa/tokenizer.ckpt
   robot:
     kind: libero
     state_projector_name: libero_abs_union
@@ -83,10 +83,10 @@ data:
     action_horizon: 30
     model_action_frequency_hz: 30.0
     action_duration_seconds: 1.0
-  norm_stats: artifacts/libero_30hz_norm_v5_reference_tail/norm.json
+  norm_stats: artifacts/libero/norm_stats.json
 weight_loader:
   kind: vla_checkpoint
-  path: ${GEAR_VLA_PRETRAINED_270K}
+  path: ${GEAR_VLA_WARM_START}
 trainable_modules:
   names: [action.expert, embodiment.state_projector, backbone.language_model, backbone.geometry_connector, backbone.vggt_model]
 trainable_state_projectors: [libero_abs_union]
@@ -96,7 +96,7 @@ optimizer:
   warmup_steps: 3000
   scheduler: constant
   mode: pretrain_stage_2
-checkpoint_dir: checkpoints/libero_stage2_flow_only_libero90
+checkpoint_dir: runs/gear_vla_libero_90
 checkpoint_interval: 5000
 batch_size: 2
 num_train_steps: 100000
@@ -114,10 +114,10 @@ tracking:
   enabled: true
   backend: jsonl
   project: gear-vla
-  run_name: libero-stage2-flow-only-libero90-e2e
+  run_name: gear_vla_libero_90
   group: libero-post-training
   job_type: full-policy-finetuning
-  tags: [stage2, libero, libero-90, absolute-pose, flow-matching, full-prompt-kv, joint-latent-flow]
+  tags: [libero, libero-90, flow-matching]
   mode: disabled
   log_interval: 20
   media_log_interval: 1000

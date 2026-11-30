@@ -11,6 +11,7 @@ from gear_vla.policies.policy_config import (
     resolve_policy_checkpoint_path,
 )
 from gear_vla.policies.sppro_policy import SPPROPolicyConfig
+from gear_vla.shared.paths import resolve_path
 
 
 def test_recipe_paths_resolve_from_repository_root(tmp_path) -> None:
@@ -82,6 +83,34 @@ def test_policy_config_requires_an_explicit_normalization_json(tmp_path: Path) -
         _policy_config(tmp_path, normalization_path=str(tmp_path / "norm")).validate()
 
 
+def test_public_and_legacy_libero_presets_select_the_same_policy() -> None:
+    root = Path(__file__).resolve().parents[2] / "configs" / "policy"
+    evaluated = get_policy_config("gear_vla_libero")
+    finetuned = get_policy_config("gear_vla_libero_finetune")
+    assert evaluated == get_policy_config(root / "libero_policy_joint270k.yaml")
+    assert finetuned == get_policy_config(root / "libero_policy.yaml")
+    assert evaluated.model.execution.detach_action_condition is True
+    assert finetuned.model.execution.detach_action_condition is False
+    assert evaluated.normalization_path != finetuned.normalization_path
+
+
+def test_existing_assets_and_warm_start_remain_addressable(tmp_path, monkeypatch) -> None:
+    old = tmp_path / "artifacts/libero_30hz_norm_v5_reference_tail/norm.json"
+    new = Path("artifacts/libero/norm_stats.json")
+    old.parent.mkdir(parents=True)
+    old.touch()
+    assert resolve_path(new, root=tmp_path) == old
+    (tmp_path / new).parent.mkdir()
+    (tmp_path / new).touch()
+    assert resolve_path(new, root=tmp_path) == tmp_path / new
+
+    monkeypatch.delenv("GEAR_VLA_WARM_START", raising=False)
+    monkeypatch.setenv("GEAR_VLA_PRETRAINED_270K", str(tmp_path / "old.pt"))
+    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == tmp_path / "old.pt"
+    monkeypatch.setenv("GEAR_VLA_WARM_START", str(tmp_path / "new.pt"))
+    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == tmp_path / "new.pt"
+
+
 def test_policy_checkpoint_resolution_rejects_hidden_overrides(tmp_path: Path) -> None:
     pinned = tmp_path / "step-000007.pt"
     config = _policy_config(tmp_path, checkpoint_path=str(pinned))
@@ -104,8 +133,8 @@ def test_policy_checkpoint_resolution_requires_a_pt_path(tmp_path: Path) -> None
 @pytest.mark.parametrize(
     ("recipe_name", "pins_checkpoint"),
     [
-        ("libero_policy.yaml", False),
-        ("sppro_policy.yaml", False),
+        ("gear_vla_libero_finetune.yaml", False),
+        ("gear_vla_sppro.yaml", False),
     ],
 )
 def test_policy_recipes_make_checkpoint_pinning_explicit(

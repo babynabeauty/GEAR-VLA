@@ -39,6 +39,12 @@ dependencies = [
     "websockets>=15",
 ]
 
+[project.urls]
+Homepage = "https://babynabeauty.github.io/gear-vla-p/"
+Repository = "https://github.com/babynabeauty/GEAR-VLA"
+Paper = "https://arxiv.org/abs/2606.08530"
+Models = "https://huggingface.co/yuanzhang/GEAR-VLA"
+
 [project.optional-dependencies]
 rlds = [
     "tensorflow>=2.15,<2.17",
@@ -80,6 +86,9 @@ gear_vla = [
 ]
 
 [tool.setuptools.data-files]
+"share/gear-vla/configs/policy" = ["configs/policy/gear_vla_*.yaml"]
+"share/gear-vla/configs/stage1" = ["configs/stage1/gear_vla_*.yaml"]
+"share/gear-vla/configs/stage2" = ["configs/stage2/gear_vla_*.yaml"]
 "share/gear-vla/physical_intelligence_fast" = [
     "third_party/physical_intelligence_fast/README.md",
     "third_party/physical_intelligence_fast/__init__.py",

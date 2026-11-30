@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from dataclasses import replace
 
 import numpy as np
@@ -69,9 +70,11 @@ class _InMemoryRldsDataset(IterableDataset):
         del epoch
 
 
+@pytest.mark.parametrize("legacy_resume", [False, True])
 def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
     tmp_path,
     monkeypatch,
+    legacy_resume: bool,
 ) -> None:
     action_horizon = 2
     model_config = GearVLAConfig.from_mapping({
@@ -162,8 +165,8 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
         path.name
         for path in (config.checkpoint_dir / "checkpoints").glob("step-*.pt")
     ) == [
-        "step-000001-epoch-00-loss=inf.pt",
-        "step-000002-epoch-00-loss=inf.pt",
+        "step-000001.pt",
+        "step-000002.pt",
     ]
     assert model.action_scale.item() != 1.0
     records = [
@@ -196,11 +199,19 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
     })
     assert output["actions"].shape == (2, 7)
 
+    resume_path = result.checkpoint_path
+    if legacy_resume:
+        payload = torch.load(resume_path, weights_only=True)
+        del payload["contract"]["global_step"]
+        legacy_path = resume_path.with_name("step-000002-epoch-00-loss=inf.pt")
+        torch.save(payload, legacy_path)
+        shutil.copytree(checkpoint_state_dir(resume_path), checkpoint_state_dir(legacy_path))
+        resume_path = legacy_path
     resumed_config = replace(
         config,
         checkpoint_dir=tmp_path / "stage2-resumed",
         num_train_steps=3,
-        resume_from_checkpoint=result.checkpoint_path,
+        resume_from_checkpoint=resume_path,
     )
     resumed_loader = create_data_loader(resumed_config)
     resumed_model = create_model(resumed_config.model)
@@ -213,7 +224,7 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
     resumed_result = resumed_trainer.train()
 
     assert resumed_result.global_step == 3
-    assert resumed_result.checkpoint_path.name == "step-000003-epoch-00-loss=inf.pt"
+    assert resumed_result.checkpoint_path.name == "step-000003.pt"
     trainer_state = torch.load(
         checkpoint_state_dir(resumed_result.checkpoint_path) / "trainer_state.pt",
         weights_only=True,

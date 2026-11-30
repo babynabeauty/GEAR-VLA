@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 
@@ -164,13 +165,19 @@ def summarize(run_root: Path, execute_steps: int) -> dict[str, Any]:
                 raise ValueError(f"Duplicate {suite} task {task_id}.")
             tasks[task_id] = payload
             metadata = payload["server_metadata"]
-            for key in ("checkpoint_step", "norm_artifact_hash", "denoise_steps"):
+            for key in ("norm_artifact_hash", "denoise_steps"):
                 if metadata.get(key) in (None, ""):
                     raise ValueError(f"{path} is missing server metadata {key!r}.")
             has_checkpoint_identity = all(
                 metadata.get(key) not in (None, "")
                 for key in ("checkpoint_path", "checkpoint_sha256")
             )
+            if metadata.get("checkpoint_step") in (None, ""):
+                digest = metadata.get("checkpoint_sha256")
+                if not has_checkpoint_identity or not isinstance(digest, str) or not re.fullmatch(
+                    r"sha256:[0-9a-f]{64}", digest
+                ):
+                    raise ValueError(f"{path} is missing a checkpoint step or SHA-256 identity.")
             if checkpoint_identity_recorded is None:
                 checkpoint_identity_recorded = has_checkpoint_identity
             elif has_checkpoint_identity != checkpoint_identity_recorded:

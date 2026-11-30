@@ -62,6 +62,8 @@ def check_wheel(wheel: Path, root: Path) -> None:
         for path in fast.iterdir():
             if path.is_file():
                 notices[f"physical_intelligence_fast/{path.name}"] = path
+        for path in (root / "configs").glob("*/gear_vla_*.yaml"):
+            notices[path.relative_to(root).as_posix()] = path
     for directory in license_dirs:
         for path in directory.iterdir():
             if path.is_file():

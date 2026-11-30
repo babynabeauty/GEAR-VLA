@@ -18,6 +18,7 @@ from gear_vla.policies.policy_config import parse_robot_config
 from gear_vla.policies.robot_adapters import RobotPolicyConfig, get_robot_adapter
 from gear_vla.shared.assets import load_norm_stats
 from gear_vla.shared.paths import resolve_path
+from gear_vla.shared.recipes import recipe_root, resolve_recipe
 
 
 TRAIN_STAGES = {"state_projector_alignment", "full_policy_finetuning"}
@@ -327,13 +328,6 @@ class TrainConfig:
         return payload
 
 
-def _repository_root(config_path: Path) -> Path:
-    for parent in (config_path.parent, *config_path.parents):
-        if (parent / "pyproject.toml").is_file():
-            return parent
-    return Path.cwd()
-
-
 def _get_normalization_metadata(payload: Mapping[str, Any], field_path: tuple[str, ...]) -> Any:
     value: Any = payload
     for field_name in field_path:
@@ -390,7 +384,7 @@ def _validate_normalization_artifact(
 
 
 def get_config(path: str | Path) -> TrainConfig:
-    config_path = Path(path).expanduser().resolve()
+    config_path = resolve_recipe(path, groups=("stage1", "stage2"))
     payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     if not isinstance(payload, Mapping):
         raise TypeError("Training config must contain a YAML mapping.")
@@ -411,7 +405,7 @@ def get_config(path: str | Path) -> TrainConfig:
     if not tracking_values.get("run_name"):
         tracking_values["run_name"] = str(values.get("name") or "training-run")
     values["tracking"] = TrackingConfig(**tracking_values)
-    root = _repository_root(config_path)
+    root = recipe_root(config_path)
     values["model"] = resolve_model_config(values["model"], root=root)
 
     data = dict(values["data"])

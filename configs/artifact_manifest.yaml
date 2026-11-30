@@ -1,90 +1,81 @@
-schema_version: 1
-name: gear-vla-libero-reference
-description: >-
-  External artifacts required by the LIBERO recipes. This inventory is a
-  template, not a download manifest. Null fields are unverified. Bundled FAST
-  assets are inventoried separately in docs/release/provenance.json. Record
-  source, revision, license, and SHA-256 when making an artifact set available.
+schema_version: 2
+name: gear-vla-libero
+description: Inputs for LIBERO training and deployment. Paths are relative to the working checkout.
 workflows:
-  stage1: configs/stage1/libero_stage1.yaml
-  stage2: configs/stage2/libero_stage2.yaml
-  stage2_270k: configs/stage2/libero_stage2_flow_only*.yaml
-  serving: configs/policy/libero_policy.yaml
-  historical_joint270k_serving: configs/policy/libero_policy_joint270k.yaml
+  align: configs/stage1/gear_vla_libero_align.yaml
+  finetune: configs/stage2/gear_vla_libero_finetune.yaml
+  joint: configs/stage2/gear_vla_libero_joint.yaml
+  suite:
+    - configs/stage2/gear_vla_libero_spatial.yaml
+    - configs/stage2/gear_vla_libero_object.yaml
+    - configs/stage2/gear_vla_libero_goal.yaml
+    - configs/stage2/gear_vla_libero_long.yaml
+    - configs/stage2/gear_vla_libero_90.yaml
+  evaluate: configs/policy/gear_vla_libero.yaml
+  serve_finetune: configs/policy/gear_vla_libero_finetune.yaml
 artifacts:
-  base_model:
-    path: checkpoints/iflybot_vlm_vggt
+  gear_vla_9b:
+    path: checkpoints/gear_vla_9b
     kind: directory
-    required_for: [stage1, stage2, stage2_270k, serving]
-    source: external
-    source_url: null
-    revision: null
-    license: null
-    sha256: null
-  pretrained_vla_110k:
-    path: checkpoints/pretrained-vla.pt
+    required_for: [align, finetune, joint, suite, evaluate, serve_finetune]
+    description: Embodied vision-language backbone, tokenizer and processor.
+    source_url: https://huggingface.co/yuanzhang/GEAR-VLA
+    revision: fef3809caab42dd736515354b355495459768763
+    license: MIT
+  gear_vla_base:
+    path: checkpoints/gear_vla_base/model.pt
     kind: file
-    required_for: [stage1, stage2]
-    source: external
+    required_for: [align, finetune]
+    description: Full VLA warm start for alignment and general fine-tuning.
+    training_step: 110000
     source_url: null
-    revision: null
-    license: null
     sha256: null
-  pretrained_vla_270k:
-    path: ${GEAR_VLA_PRETRAINED_270K}
+  suite_warm_start:
+    path: ${GEAR_VLA_WARM_START}
     kind: file
-    required_for: [stage2_270k]
-    source: external
+    required_for: [joint, suite]
+    description: Full VLA warm start for joint and suite-specific training.
+    training_step: 270000
     source_url: null
-    revision: null
-    license: null
     sha256: null
   lapa_dual:
-    path: artifacts/dual.ckpt
+    path: artifacts/lapa/tokenizer.ckpt
     kind: file
-    required_for: [stage1, stage2, stage2_270k]
-    description: Frozen tokenizer for online training targets; not loaded by the policy server.
-    source: external
+    required_for: [align, finetune, joint, suite]
+    description: Frozen LAPA tokenizer for online latent-action targets.
     source_url: null
-    revision: null
-    license: null
     sha256: null
-  policy_checkpoint:
+  gear_vla_libero:
+    path: checkpoints/gear_vla_libero/model.pt
+    kind: file
+    required_for: [evaluate]
+    description: Evaluated LIBERO policy. Supply this file or its original name with --checkpoint.
+    training_step: 61439
+    source_url: null
+    sha256: null
+  policy_normalization:
+    path: checkpoints/gear_vla_libero/norm_stats.json
+    kind: file
+    required_for: [evaluate]
+    description: Statistics paired with the evaluated policy.
+    source_url: null
+    sha256: null
+  training_normalization:
+    path: artifacts/libero/norm_stats.json
+    kind: file
+    required_for: [align, finetune, joint, suite, serve_finetune]
+    description: Statistics for the reference LIBERO training transform.
+    source_url: null
+    sha256: null
+  finetuned_policy:
     path: null
-    supplied_via: scripts/serve_policy.py --checkpoint /path/to/step-checkpoint.pt
     kind: file
-    required_for: [serving]
-    description: Weight-only policy checkpoint matching the model config and normalization.
-    source: training_output_or_external
-    source_url: null
-    revision: null
-    license: null
-    sha256: null
-  libero_normalization:
-    path: artifacts/libero_30hz_norm_v5_reference_tail/norm.json
-    kind: file
-    required_for: [stage1, stage2, stage2_270k, serving]
-    source: external
-    source_url: null
-    revision: null
-    license: null
-    sha256: null
-  libero_joint270k_normalization:
-    path: checkpoints/libero_stage2_joint_latent_flow_270k/norm_stats.json
-    kind: file
-    required_for: [historical_joint270k_serving]
-    description: Legacy normalization saved with the recorded step-061439 checkpoint.
-    source: external
-    source_url: null
-    revision: null
-    license: null
-    sha256: null
+    required_for: [serve_finetune]
+    supplied_via: scripts/serve_policy.py --checkpoint
+    description: An explicit weight file from a compatible training run.
   libero_rlds:
     path: data/libero_abs_rlds
     kind: directory
-    required_for: [stage1, stage2, stage2_270k]
-    source: external
+    required_for: [align, finetune, joint, suite]
+    description: LIBERO trajectories in absolute-pose RLDS format.
     source_url: null
-    revision: null
-    license: null
-    sha256: null

@@ -104,7 +104,7 @@ def main() -> None:
         format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     )
     parser = argparse.ArgumentParser(description="Serve a trained GearVLA policy.")
-    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--config", required=True, help="Policy preset name or YAML file.")
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=7000)

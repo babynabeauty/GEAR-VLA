@@ -181,6 +181,15 @@ def _load_tracker_state(path: Path) -> TrackerCheckpointState:
     return TrackerCheckpointState.from_mapping(payload)
 
 
+def _check_step_available(checkpoint: Path) -> None:
+    # Old runs used epoch and loss suffixes for the same immutable step.
+    if checkpoint.exists() or checkpoint.with_suffix(".state").exists():
+        raise FileExistsError(f"Checkpoint already exists: {checkpoint}")
+    for previous in checkpoint.parent.glob(f"{checkpoint.stem}-epoch-*-loss=*"):
+        if previous.suffix in {".pt", ".state"}:
+            raise FileExistsError(f"Checkpoint already exists: {previous}")
+
+
 def _publish_latest(checkpoint: Path, root: Path) -> None:
     latest = root / LATEST_CHECKPOINT_NAME
     staging = root / f".{LATEST_CHECKPOINT_NAME}.tmp"
@@ -238,7 +247,7 @@ class CheckpointManager:
         self.optimizer_mode = str(optimizer_mode)
 
     def _paths(self, global_step: int) -> _CheckpointPaths:
-        name = f"step-{global_step:06d}-epoch-00-loss=inf"
+        name = f"step-{global_step:06d}"
         root = self.output_dir / "checkpoints"
         return _CheckpointPaths(
             root=root,
@@ -254,10 +263,7 @@ class CheckpointManager:
         if runtime.distributed.is_primary:
             try:
                 paths.root.mkdir(parents=True, exist_ok=True)
-                if paths.checkpoint.exists() or paths.state.exists():
-                    raise FileExistsError(
-                        f"Checkpoint already exists: {paths.checkpoint}"
-                    )
+                _check_step_available(paths.checkpoint)
                 paths.checkpoint_staging.unlink(missing_ok=True)
                 shutil.rmtree(paths.state_staging, ignore_errors=True)
                 paths.state_staging.mkdir()
@@ -312,7 +318,7 @@ class CheckpointManager:
             raise ValueError("Checkpoint model config does not match the trainer config.")
         sections = checkpoint_model.get_checkpoint_weights(model_state)
         contract, training_state = _bind_resume(
-            build_checkpoint_header(),
+            build_checkpoint_header(step=training_state["global_step"]),
             training_state,
         )
         error = None
@@ -466,15 +472,14 @@ def save_model_checkpoint(
     root = Path(checkpoint_dir)
     checkpoint_root = root / "checkpoints"
     checkpoint_root.mkdir(parents=True, exist_ok=True)
-    name = f"step-{step:06d}-epoch-00-loss=inf"
+    name = f"step-{step:06d}"
     target = checkpoint_root / f"{name}.pt"
     staging = checkpoint_root / f".{name}.tmp.pt"
-    if target.exists():
-        raise FileExistsError(f"Checkpoint already exists: {target}")
+    _check_step_available(target)
     staging.unlink(missing_ok=True)
     VlaCheckpoint.save(
         staging,
-        contract=build_checkpoint_header(),
+        contract=build_checkpoint_header(step=step),
         model_state=model.get_checkpoint_weights(),
     )
     staging.replace(target)

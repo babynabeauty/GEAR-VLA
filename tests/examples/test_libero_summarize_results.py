@@ -130,6 +130,22 @@ def test_summarize_rejects_short_rollout(tmp_path: Path) -> None:
         summarize_results.summarize(tmp_path, execute_steps=15)
 
 
+@pytest.mark.parametrize("digest", ["sha256:" + "a" * 64, "", "invalid"])
+def test_release_file_without_a_step_requires_a_content_hash(tmp_path: Path, digest: str) -> None:
+    _write_run(tmp_path, suite_summaries=True)
+    for path in tmp_path.glob("*/summary.json"):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["server_metadata"].update(
+            checkpoint_step=None, checkpoint_path="model.pt", checkpoint_sha256=digest
+        )
+        path.write_text(json.dumps(payload), encoding="utf-8")
+    if digest.startswith("sha256:"):
+        assert summarize_results.summarize(tmp_path, 15)["total"]["successes"] == 35
+    else:
+        with pytest.raises(ValueError, match="SHA-256 identity"):
+            summarize_results.summarize(tmp_path, 15)
+
+
 def test_summarize_rejects_missing_task(tmp_path: Path) -> None:
     _write_run(tmp_path, suite_summaries=True)
     summary_path = tmp_path / "libero_goal/summary.json"

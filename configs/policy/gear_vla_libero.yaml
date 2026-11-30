@@ -4,11 +4,11 @@ model:
   action_horizon: 30
   action_dim: 20
   state_dim: 20
-  base_model_path: checkpoints/iflybot_vlm_vggt
+  base_model_path: checkpoints/gear_vla_9b
   execution:
     run_vlm: true
     run_action_expert: true
-    detach_action_condition: false
+    detach_action_condition: true
   objective:
     text_ce_weight: 0.0
     fast_ce_weight: 0.0
@@ -57,8 +57,8 @@ robot:
   action_horizon: 30
   model_action_frequency_hz: 30.0
   action_duration_seconds: 1.0
-normalization_path: artifacts/libero_30hz_norm_v5_reference_tail/norm.json
-device: auto
+normalization_path: checkpoints/gear_vla_libero/norm_stats.json
+device: cuda
 precision: bf16
 num_steps: 10
 execute_steps: 15

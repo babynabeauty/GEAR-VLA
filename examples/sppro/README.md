@@ -8,7 +8,7 @@ each episode and constructs canonical targets online.
 ```bash
 python scripts/compute_norm_stats.py \
   --source-root data/sppro_rlds \
-  --output artifacts/sppro_norm.json \
+  --output artifacts/sppro/norm_stats.json \
   --adapter my_robot \
   --adapter-module gear_vla.examples.minimal_rlds_adapter \
   --source-action-frequency-hz 30
@@ -24,13 +24,13 @@ transforms as training and serving:
 
 ```bash
 python examples/sppro/run_policy.py \
-  --config configs/policy/sppro_policy.yaml \
-  --checkpoint checkpoints/sppro_stage2/checkpoints/step-100000-epoch-00-loss=inf.pt \
+  --config gear_vla_sppro \
+  --checkpoint checkpoints/gear_vla_sppro/model.pt \
   --observation observation.npz
 ```
 
 The policy YAML must set `normalization_path` to a matching explicit
-normalization JSON. The selected `step-*.pt` file contains the versioned
+normalization JSON. The selected `.pt` file contains the versioned
 behavior contract and the `vlm`, `action_head`, and `state_projector` model
 sections only.
 Training exact resume selects the model `.pt` and requires its same-name

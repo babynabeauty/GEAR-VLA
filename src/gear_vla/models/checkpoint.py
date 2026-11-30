@@ -37,14 +37,17 @@ class CheckpointModel(Protocol):
     ) -> None: ...
 
 
-def build_checkpoint_header() -> dict[str, Any]:
+def build_checkpoint_header(*, step: int | None = None) -> dict[str, Any]:
     """Create metadata for a weight-only checkpoint."""
 
-    return {
+    header: dict[str, Any] = {
         "format": VLA_CHECKPOINT_FORMAT,
         "version": VLA_CHECKPOINT_VERSION,
         "checkpoint_semantics": VLA_CHECKPOINT_SEMANTICS,
     }
+    if step is not None:
+        header["global_step"] = step
+    return header
 
 
 def validate_checkpoint_header(contract: Mapping[str, Any]) -> None:
@@ -69,6 +72,10 @@ def validate_checkpoint_header(contract: Mapping[str, Any]) -> None:
             "Unsupported VLA checkpoint semantics: "
             f"{contract['checkpoint_semantics']!r}."
         )
+    if "global_step" in contract:
+        step = contract["global_step"]
+        if type(step) is not int or step < 0:
+            raise ValueError("Checkpoint global_step must be a nonnegative integer.")
 
 
 def _check_sections(
@@ -119,7 +126,13 @@ class VlaCheckpoint:
     @property
     def step(self) -> int | None:
         match = _STEP_PATTERN.fullmatch(self.path.name)
-        return int(match.group(1)) if match is not None else None
+        filename_step = int(match.group(1)) if match is not None else None
+        stored = self.contract.get("global_step")
+        if stored is None:
+            return filename_step
+        if filename_step is not None and stored != filename_step:
+            raise ValueError("Checkpoint filename and stored steps do not match.")
+        return stored
 
     @classmethod
     def open(cls, path: str | Path) -> "VlaCheckpoint":

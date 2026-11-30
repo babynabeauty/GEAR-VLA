@@ -9,6 +9,7 @@ import yaml
 
 from gear_vla.models.gear_vla_config import GearVLAConfig, resolve_model_config
 from gear_vla.shared.paths import resolve_path
+from gear_vla.shared.recipes import recipe_root, resolve_recipe
 
 from .robot_adapters import RobotPolicyConfig, parse_robot_config
 
@@ -64,19 +65,12 @@ class PolicyConfig:
 
 
 def get_policy_config(path: str | Path) -> PolicyConfig:
-    config_path = Path(path).expanduser().resolve()
+    config_path = resolve_recipe(path, groups=("policy",))
     payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise TypeError("Policy config must contain a YAML mapping.")
     payload = dict(payload)
-    root = next(
-        (
-            parent
-            for parent in (config_path.parent, *config_path.parents)
-            if (parent / "pyproject.toml").is_file()
-        ),
-        Path.cwd(),
-    )
+    root = recipe_root(config_path)
     payload["model"] = resolve_model_config(
         payload["model"],
         root=root,

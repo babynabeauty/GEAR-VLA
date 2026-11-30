@@ -1,30 +1,34 @@
-# Recipes
+# Model and training presets
 
-Paths are relative to the repository root. Training and policy artifact paths
-may contain `${VARIABLE}`; an unset or empty variable is rejected. Supply the
-matching weights and normalization before launching a real model. See
-[`artifact_manifest.yaml`](artifact_manifest.yaml) for the required files.
+Pass a preset name or a YAML file to `scripts/train.py --config` and `scripts/serve_policy.py --config`. Each command uses its own set of presets. The Python entry points are `get_config` for training and `get_policy_config` for serving.
 
-| Recipe | Purpose | Warm start | Objective / runtime |
-| --- | --- | --- | --- |
-| `stage1/debug_stage1.yaml`, `stage2/debug_stage2.yaml` | Small-model templates, requiring a user-supplied debug RLDS source | None / Stage 1 | Use the CPU tests for a data-free smoke run |
-| `stage1/libero_stage1.yaml` | Optional state-projector alignment | `checkpoints/pretrained-vla.pt` | Flow objective |
-| `stage2/libero_stage2.yaml` | Reference post-training recipe | `checkpoints/pretrained-vla.pt` | Text + LAPA + flow; FAST context with zero FAST CE; ZeRO-1 |
-| `stage2/libero_stage2_flow_only.yaml` | Historical filename: **joint LAPA + flow**, not flow-only | `${GEAR_VLA_PRETRAINED_270K}` | LAPA weight 1, flow weight 1; ZeRO-3 |
-| `stage2/libero_stage2_flow_only_libero90.yaml` | LIBERO-90 flow training | `${GEAR_VLA_PRETRAINED_270K}` | Flow only; ZeRO-3 |
-| `stage2/libero_stage2_flow_only_libero_*_drop40.yaml` | Per-suite flow training | `${GEAR_VLA_PRETRAINED_270K}` | Flow only; ZeRO-3; mutually exclusive wrist/state dropout |
-| `policy/libero_policy.yaml` | LIBERO deployment defaults | Explicit `--checkpoint` | Prompt-only inference, FAST disabled, 10 denoising / 15 executed steps |
-| `policy/libero_policy_joint270k.yaml` | Recorded joint270k step-061439 deployment | Explicit `--checkpoint` | Historical norm file and detach-action conditioning |
-| `policy/sppro_policy.yaml` | SPPRO deployment template | Explicit `--checkpoint` | Requires SPPRO normalization |
+## Policies
 
-The experimental recipes record intended settings, not a validated benchmark
-result. Copy a recipe and choose a new `checkpoint_dir` and tracking run name
-for each new run. Use the original run's full config for exact resume.
+| Preset | Policy | Normalization |
+| --- | --- | --- |
+| [`gear_vla_libero`](policy/gear_vla_libero.yaml) | The policy used in the recorded four-suite evaluation | `checkpoints/gear_vla_libero/norm_stats.json` supplied with the evaluated weights |
+| [`gear_vla_libero_finetune`](policy/gear_vla_libero_finetune.yaml) | A policy produced by the supplied LIBERO training recipes | `artifacts/libero/norm_stats.json` matching the training data |
+| [`gear_vla_sppro`](policy/gear_vla_sppro.yaml) | SPPRO offline inference | `artifacts/sppro/norm_stats.json` |
 
-All LIBERO recipes now use
-`artifacts/libero_30hz_norm_v5_reference_tail/norm.json`. This is a stable path
-for the matching artifact; it does not make an arbitrary normalization file
-compatible with every checkpoint. Keep each historical run's saved statistics.
+Select a weight file with `--checkpoint`. The evaluated preset preserves its original action-conditioning settings. For a new dataset, point the matching policy YAML at the statistics used during training.
 
-The default launcher selects `stage2/libero_stage2.yaml`. Launch alternative
-recipes explicitly with `torchrun scripts/train.py --config ...`.
+## Training
+
+| Preset | Dataset and objective | Initialization |
+| --- | --- | --- |
+| [`gear_vla_libero_align`](stage1/gear_vla_libero_align.yaml) | Optional state-projector alignment | Base VLA |
+| [`gear_vla_libero_finetune`](stage2/gear_vla_libero_finetune.yaml) | Multi-suite fine-tuning with text, latent-action, and flow losses | Base VLA |
+| [`gear_vla_libero_joint`](stage2/gear_vla_libero_joint.yaml) | Multi-suite latent-action and flow training | `GEAR_VLA_WARM_START` |
+| [`gear_vla_libero_90`](stage2/gear_vla_libero_90.yaml) | Flow matching on LIBERO-90 | `GEAR_VLA_WARM_START` |
+| [`gear_vla_libero_spatial`](stage2/gear_vla_libero_spatial.yaml) | Flow matching on Spatial | `GEAR_VLA_WARM_START` |
+| [`gear_vla_libero_object`](stage2/gear_vla_libero_object.yaml) | Flow matching on Object | `GEAR_VLA_WARM_START` |
+| [`gear_vla_libero_goal`](stage2/gear_vla_libero_goal.yaml) | Flow matching on Goal | `GEAR_VLA_WARM_START` |
+| [`gear_vla_libero_long`](stage2/gear_vla_libero_long.yaml) | Flow matching on Long (`libero_10` in LIBERO) | `GEAR_VLA_WARM_START` |
+
+The base VLA is a full warm-start checkpoint at `checkpoints/gear_vla_base/model.pt`. The joint and suite recipes use a later pretrained VLA snapshot. Set `GEAR_VLA_WARM_START` to that file. The public 9B model provides the backbone for both. The [artifact manifest](artifact_manifest.yaml) records their roles and the public backbone revision.
+
+All LIBERO training presets use `data/libero_abs_rlds/`, `artifacts/libero/norm_stats.json`, and the LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt`. The per-suite presets apply wrist or state dropout with probability 0.4 each. The data subsets, losses, and dropout probabilities are specified in each YAML.
+
+Training writes `runs/<preset>/norm_stats.json` and `runs/<preset>/checkpoints/step-XXXXXX.pt`. Each training checkpoint has a same-stem `.state/` directory for exact resume. To continue an existing run, use its saved configuration and matching checkpoint. The loaders accept older recipe paths and weight filenames.
+
+The small-model templates [Stage 1](stage1/debug_stage1.yaml) and [Stage 2](stage2/debug_stage2.yaml) use a user-supplied RLDS source. The CPU test suite generates its own inputs.

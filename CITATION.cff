@@ -1,7 +1,44 @@
 cff-version: 1.2.0
-title: "GearVLA"
-message: "If GearVLA contributes to your work, please cite this repository."
+title: GEAR-VLA
+message: "Please cite the GEAR-VLA paper when using this software."
 type: software
 authors:
-  - name: "GearVLA contributors"
+  - name: GEAR-VLA contributors
+repository-code: "https://github.com/babynabeauty/GEAR-VLA"
 version: 0.1.0
+preferred-citation:
+  type: article
+  title: "GEAR-VLA: Learning Geometry-Aware Action Representations for Generalizable Robotic Manipulation"
+  authors:
+    - family-names: Zhang
+      given-names: Yuan
+    - family-names: Zhang
+      given-names: Shiqi
+    - family-names: Shen
+      given-names: Yedong
+    - family-names: Dong
+      given-names: Shuai
+    - family-names: Deng
+      given-names: Jiajun
+    - family-names: Zhang
+      given-names: Xin
+    - family-names: Gao
+      given-names: Yuxuan
+    - family-names: Wu
+      given-names: Jiajia
+    - family-names: Nie
+      given-names: Xin
+    - family-names: Cheng
+      given-names: Zhiyuan
+    - family-names: Ji
+      given-names: Jianmin
+    - family-names: Zhang
+      given-names: Yanyong
+    - family-names: Zhang
+      given-names: Xingyi
+    - family-names: Pan
+      given-names: Jia
+  journal: arXiv
+  year: 2026
+  doi: "10.48550/arXiv.2606.08530"
+  url: "https://arxiv.org/abs/2606.08530"

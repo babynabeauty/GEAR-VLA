@@ -13,7 +13,7 @@ from gear_vla.training.trainer import create_trainer
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train a GearVLA model.")
-    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--config", required=True, help="Training preset name or YAML file.")
     parser.add_argument("--resume-from", type=Path)
     args = parser.parse_args()
 
