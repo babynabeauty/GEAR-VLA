@@ -9,7 +9,7 @@
 | 用途 | 位置 |
 | --- | --- |
 | 9B 骨干和 tokenizer | `checkpoints/gear_vla_9b/` |
-| 四套 LIBERO 评测使用的策略 | `checkpoints/gear_vla_libero/model.pt` |
+| 历史评测使用的策略权重 | `checkpoints/gear_vla_libero/model.pt` |
 | 与该策略配套的归一化统计 | `checkpoints/gear_vla_libero/norm_stats.json` |
 
 安装依赖并按[下载示例](../examples/libero/README.md#prepare-the-model)获取骨干。已有策略权重可直接将原文件路径传给 `--checkpoint`。
@@ -31,22 +31,22 @@ examples/libero/run_evaluation.sh --suite libero_spatial \
   --task-id 0 --trials-per-task 1 --max-steps 2 --no-video
 ```
 
-上面的两步 rollout 用来检查相机、连接和动作接口。完整评测每个任务运行一个 episode，使用相同的权重、统计文件和 seed：
+上面的两步 rollout 用来检查相机、连接和动作接口。完整评测包含五套，每个任务运行一个 episode，使用相同的权重、统计文件和 seed。
 
 ```bash
-for suite in libero_spatial libero_object libero_goal libero_10; do
+for suite in libero_spatial libero_object libero_goal libero_10 libero_90; do
   examples/libero/run_evaluation.sh --suite "$suite" \
     --trials-per-task 1 --seed 7 --no-video \
     --output-dir "runs/libero_eval/$suite"
 done
 python examples/libero/summarize_results.py \
-  --run-root runs/libero_eval --execute-steps 15 \
+  --run-root runs/libero_eval --require-libero-90 --execute-steps 15 \
   --output runs/libero_eval/summary.json
 ```
 
 相机提供头部和左腕视图，输入尺寸为 448 × 448。状态以 `osc_grip_site` 为基准。模型每次预测 30 个动作，客户端以 30 Hz 执行前 15 个后重新规划。
 
-项目报告的结果为 Spatial 10/10、Object 10/10、Goal 10/10、Long 8/10，四套合计 **38/40（95%）**。LIBERO-90 单独计分，为 **90/90（100%）**。[评测明细和历史记录](libero_results.md)
+项目报告的五套结果为 Spatial 10/10、Object 10/10、Goal 10/10、Long 8/10、LIBERO-90 90/90。按全部回合合计，成功率为 **128/130（98.46%）**。将五套各自的成功率等权平均，得到 **96%**。[评测明细和历史记录](libero_results.md)
 
 ## 使用自己的数据微调
 

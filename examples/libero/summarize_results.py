@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize complete, standard four-suite LIBERO evaluations."""
+"""Summarize LIBERO rollout counts and the equally weighted mean across suites."""
 
 from __future__ import annotations
 
@@ -15,12 +15,14 @@ SUITE_TASK_COUNTS = {
     "libero_object": 10,
     "libero_goal": 10,
     "libero_10": 10,
+    "libero_90": 90,
 }
 SUITE_REFERENCE_STEPS = {
     "libero_spatial": 220,
     "libero_object": 280,
     "libero_goal": 300,
     "libero_10": 520,
+    "libero_90": 400,
 }
 REFERENCE_CONTROL_FREQUENCY_HZ = 20
 
@@ -123,7 +125,9 @@ def _read_suite_summary(path: Path, suite: str) -> list[tuple[int, dict[str, Any
     return normalized
 
 
-def summarize(run_root: Path, execute_steps: int) -> dict[str, Any]:
+def summarize(
+    run_root: Path, execute_steps: int, *, require_libero_90: bool = False
+) -> dict[str, Any]:
     suites: dict[str, dict[str, Any]] = {}
     reference_metadata: dict[str, Any] | None = None
     reference_eval: dict[str, Any] | None = None
@@ -135,6 +139,8 @@ def summarize(run_root: Path, execute_steps: int) -> dict[str, Any]:
 
     for suite, expected_tasks in SUITE_TASK_COUNTS.items():
         suite_root = run_root / suite
+        if suite == "libero_90" and not require_libero_90 and not suite_root.exists():
+            continue
         task_summaries = sorted(suite_root.glob("task-*/summary.json"))
         suite_summary = suite_root / "summary.json"
         if task_summaries and suite_summary.exists():
@@ -243,6 +249,7 @@ def summarize(run_root: Path, execute_steps: int) -> dict[str, Any]:
         "status": "complete",
         "suites": suites,
         "total": {
+            "suite_count": len(suites),
             "episodes": total_episodes,
             "successes": total_successes,
             "success_rate": total_successes / total_episodes,
@@ -265,17 +272,24 @@ def summarize(run_root: Path, execute_steps: int) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Validate and summarize complete LIBERO Spatial/Object/Goal/10 runs."
-    )
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-root", type=Path, required=True)
     parser.add_argument("--execute-steps", type=int, default=15)
+    parser.add_argument(
+        "--require-libero-90",
+        action="store_true",
+        help="Require results for all five suites. By default LIBERO-90 is included when present.",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.execute_steps <= 0:
         parser.error("--execute-steps must be positive")
     try:
-        result = summarize(args.run_root.expanduser().resolve(), args.execute_steps)
+        result = summarize(
+            args.run_root.expanduser().resolve(),
+            args.execute_steps,
+            require_libero_90=args.require_libero_90,
+        )
     except (OSError, TypeError, ValueError, json.JSONDecodeError) as error:
         parser.error(str(error))
     rendered = json.dumps(result, indent=2, sort_keys=True) + "\n"

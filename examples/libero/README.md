@@ -45,15 +45,15 @@ examples/libero/setup.sh /path/to/LIBERO
 examples/libero/run_evaluation.sh --suite libero_spatial --host 127.0.0.1 --port 7000
 ```
 
-For a remote policy server, set `--host` to the model machine's address. The server also exposes `/healthz`. To check the connection and camera pipeline, add `--task-id 0 --max-steps 2 --no-video`. For a complete four-suite run:
+For a remote policy server, set `--host` to the model machine's address. The server also exposes `/healthz`. To check the connection and camera pipeline, add `--task-id 0 --max-steps 2 --no-video`. For a complete five-suite run:
 
 ```bash
-for suite in libero_spatial libero_object libero_goal libero_10; do
+for suite in libero_spatial libero_object libero_goal libero_10 libero_90; do
   examples/libero/run_evaluation.sh \
     --suite "$suite" --seed 7 --trials-per-task 1 --no-video \
     --output-dir "runs/libero_eval/$suite"
 done
-python examples/libero/summarize_results.py --run-root runs/libero_eval --execute-steps 15
+python examples/libero/summarize_results.py --run-root runs/libero_eval --require-libero-90 --execute-steps 15
 ```
 
 The client reads the head and left-wrist cameras and the reached end-effector pose. The policy predicts 30 actions at 30 Hz, and the client executes 15 before replanning. The simulator uses absolute target poses.

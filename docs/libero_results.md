@@ -1,6 +1,6 @@
 # LIBERO evaluation
 
-GEAR-VLA's reported success rate is **95%** across Spatial, Object, Goal, and Long, and **100%** on LIBERO-90. The four-suite overall pools the 40 rollouts from the first four rows.
+GEAR-VLA's reported results cover five suites and 130 rollouts.
 
 | Suite | LIBERO name | Successful rollouts | Success rate |
 | --- | --- | ---: | ---: |
@@ -8,26 +8,21 @@ GEAR-VLA's reported success rate is **95%** across Spatial, Object, Goal, and Lo
 | Object | `libero_object` | 10 / 10 | 100% |
 | Goal | `libero_goal` | 10 / 10 | 100% |
 | Long | `libero_10` | 8 / 10 | 80% |
-| **Four-suite overall** | | **38 / 40** | **95%** |
-| **LIBERO-90** | `libero_90` | **90 / 90** | **100%** |
+| LIBERO-90 | `libero_90` | 90 / 90 | 100% |
+| **Overall (all rollouts)** | | **128 / 130** | **98.46%** |
 
-The table contains project-reported aggregate counts. Task-level records in this repository cover the earlier evaluation described below.
+The pooled success rate is 128 ÷ 130. The **mean across suites is 96%**, calculated as (100% + 100% + 100% + 80% + 100%) ÷ 5. The table contains project-reported counts. The archived run below has its own task-level records.
 
 ## Run the evaluator
 
-Prepare the policy, normalization statistics, and backbone as described in the [LIBERO example](../examples/libero/README.md). Start the server, run the four standard suites into separate directories, then aggregate their outputs:
+Start the policy server and run the [five-suite evaluation loop](../examples/libero/README.md#run-the-evaluation). Each suite writes its results under `runs/libero_eval/<suite>/`. To verify task coverage and calculate both success rates, run:
 
 ```bash
 python examples/libero/summarize_results.py \
-  --run-root runs/libero_eval --execute-steps 15
+  --run-root runs/libero_eval --require-libero-90 --execute-steps 15
 ```
 
-Run LIBERO-90 into its own directory:
-
-```bash
-examples/libero/run_evaluation.sh --suite libero_90 --trials-per-task 1 \
-  --output-dir runs/libero_eval/libero_90
-```
+The JSON output includes `total.suite_count`, the pooled rate in `total.success_rate`, and the equally weighted rate in `total.unweighted_suite_average`.
 
 ## Archived four-suite run
 

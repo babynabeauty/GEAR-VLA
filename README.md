@@ -13,7 +13,7 @@ GEAR-VLA combines a vision-language backbone with multi-view 3D features and a f
 | Model | Use | Weights |
 | --- | --- | --- |
 | GEAR-VLA-9B | Embodied vision-language inference and backbone initialization | [Download on Hugging Face](https://huggingface.co/yuanzhang/GEAR-VLA) |
-| GEAR-VLA-LIBERO | Continuous-control policy for the four LIBERO suites | Supply the evaluated policy weights and their matching normalization statistics locally. A public download is available for the backbone only. |
+| GEAR-VLA-LIBERO | Continuous-control policy for LIBERO manipulation tasks | Supply the evaluated policy weights and their matching normalization statistics locally. A public download is available for the backbone only. |
 
 The LIBERO policy uses two camera views and an end-effector state to predict a one-second action chunk at 30 Hz. The simulator client executes the first 15 actions before requesting a new prediction. See the [LIBERO example](examples/libero/README.md) for artifact paths and the observation format.
 
@@ -61,11 +61,11 @@ For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, 
 
 ## Evaluation
 
-The table reports successful rollouts out of total rollouts. The overall score combines the four standard ten-task suites. LIBERO-90 is scored separately.
+The overall score pools all rollouts across the five LIBERO suites. Giving each suite equal weight yields a mean success rate of **96%**.
 
-| Spatial | Object | Goal | Long | Four-suite overall | LIBERO-90 |
+| Spatial | Object | Goal | Long | LIBERO-90 | Overall (all rollouts) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10/10 | 10/10 | 10/10 | 8/10 | **38/40 (95%)** | **90/90 (100%)** |
+| 10/10 | 10/10 | 10/10 | 8/10 | 90/90 | **128/130 (98.46%)** |
 
 [Evaluation details and run records](docs/libero_results.md)
 

@@ -18,7 +18,6 @@ summarize_results = importlib.util.module_from_spec(MODULE_SPEC)
 MODULE_SPEC.loader.exec_module(summarize_results)
 
 
-SUITES = tuple(summarize_results.SUITE_TASK_COUNTS)
 SUCCESSFUL_TASKS = {
     "libero_spatial": 10,
     "libero_object": 8,
@@ -59,34 +58,39 @@ def _config(suite: str, task_id: int | None) -> dict[str, object]:
     }
 
 
-def _task_payload(suite: str, task_id: int) -> dict[str, object]:
+def _task_payload(suite: str, task_id: int, successes: int) -> dict[str, object]:
     return {
         "config": _config(suite, task_id),
         "episodes": 1,
-        "successes": int(task_id < SUCCESSFUL_TASKS[suite]),
+        "successes": int(task_id < successes),
         "server_metadata": _server_metadata(),
         "simulator_metadata": _simulator_metadata(),
         "evaluation": {"execute_steps_per_chunk": 15},
     }
 
 
-def _write_run(root: Path, *, suite_summaries: bool) -> None:
-    for suite in SUITES:
+def _write_run(
+    root: Path, *, suite_summaries: bool, successes_by_suite: dict[str, int] | None = None
+) -> None:
+    if successes_by_suite is None:
+        successes_by_suite = SUCCESSFUL_TASKS
+    for suite, successes in successes_by_suite.items():
+        task_count = summarize_results.SUITE_TASK_COUNTS[suite]
         suite_root = root / suite
         suite_root.mkdir(parents=True)
         if suite_summaries:
             per_task = {
                 str(task_id): {
                     "episodes": 1,
-                    "successes": int(task_id < SUCCESSFUL_TASKS[suite]),
-                    "success_rate": float(task_id < SUCCESSFUL_TASKS[suite]),
+                    "successes": int(task_id < successes),
+                    "success_rate": float(task_id < successes),
                 }
-                for task_id in range(10)
+                for task_id in range(task_count)
             }
             payload = {
                 "config": _config(suite, None),
-                "episodes": 10,
-                "successes": SUCCESSFUL_TASKS[suite],
+                "episodes": task_count,
+                "successes": successes,
                 "per_task": per_task,
                 "server_metadata": _server_metadata(),
                 "simulator_metadata": _simulator_metadata(),
@@ -96,11 +100,11 @@ def _write_run(root: Path, *, suite_summaries: bool) -> None:
                 json.dumps(payload), encoding="utf-8"
             )
         else:
-            for task_id in range(10):
+            for task_id in range(task_count):
                 task_root = suite_root / f"task-{task_id:02d}"
                 task_root.mkdir()
                 (task_root / "summary.json").write_text(
-                    json.dumps(_task_payload(suite, task_id)), encoding="utf-8"
+                    json.dumps(_task_payload(suite, task_id, successes)), encoding="utf-8"
                 )
 
 
@@ -113,10 +117,46 @@ def test_summarize_complete_four_suite_run(
     result = summarize_results.summarize(tmp_path, execute_steps=15)
 
     assert result["total"]["successes"] == 35
+    assert result["total"]["suite_count"] == 4
     assert result["total"]["episodes"] == 40
     assert result["evaluation"]["execute_steps_recorded"] is True
     assert result["evaluation"]["simulator_metadata_recorded"] is True
     assert result["evaluation"]["checkpoint_identity_recorded"] is True
+
+
+@pytest.mark.parametrize("suite_summaries", [False, True])
+def test_five_suites_report_pooled_and_equal_suite_rates(
+    tmp_path: Path, suite_summaries: bool
+) -> None:
+    successes = {
+        "libero_spatial": 10,
+        "libero_object": 10,
+        "libero_goal": 10,
+        "libero_10": 8,
+        "libero_90": 90,
+    }
+    _write_run(tmp_path, suite_summaries=suite_summaries, successes_by_suite=successes)
+    result = summarize_results.summarize(tmp_path, 15)
+    assert result == summarize_results.summarize(tmp_path, 15, require_libero_90=True)
+    assert result["suites"]["libero_90"]["tasks"] == 90
+    assert result["total"]["suite_count"] == 5
+    assert result["total"]["episodes"] == 130
+    assert result["total"]["successes"] == 128
+    assert result["total"]["success_rate"] == pytest.approx(128 / 130)
+    assert result["total"]["unweighted_suite_average"] == pytest.approx(0.96)
+
+
+def test_missing_or_partial_libero_90_cannot_complete_a_five_suite_run(tmp_path: Path) -> None:
+    _write_run(tmp_path, suite_summaries=True)
+    with pytest.raises(ValueError, match="libero_90.*no evaluation summary"):
+        summarize_results.summarize(tmp_path, 15, require_libero_90=True)
+    _write_run(tmp_path, suite_summaries=True, successes_by_suite={"libero_90": 90})
+    path = tmp_path / "libero_90/summary.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    del payload["per_task"]["89"]
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="missing one or more libero_90 tasks"):
+        summarize_results.summarize(tmp_path, 15)
 
 
 def test_summarize_rejects_short_rollout(tmp_path: Path) -> None:
