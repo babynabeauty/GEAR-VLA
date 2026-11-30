@@ -1,6 +1,6 @@
 # LIBERO evaluation
 
-GEAR-VLA's reported results cover five suites and 130 rollouts.
+All five suites used the same GEAR-VLA policy checkpoint, with 130 rollouts in total.
 
 | Suite | LIBERO name | Successful rollouts | Success rate |
 | --- | --- | ---: | ---: |

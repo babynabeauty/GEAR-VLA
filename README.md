@@ -61,7 +61,7 @@ For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, 
 
 ## Evaluation
 
-The overall score pools all rollouts across the five LIBERO suites. Giving each suite equal weight yields a mean success rate of **94.44%**.
+All five LIBERO suites used the same policy checkpoint. The overall score pools all 130 rollouts. Giving each suite equal weight yields a mean success rate of **94.44%**.
 
 | Spatial | Object | Goal | Long | LIBERO-90 | Overall (all rollouts) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
