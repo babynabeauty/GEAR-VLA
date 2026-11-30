@@ -1,0 +1,21 @@
+include README.md LICENSE THIRD_PARTY_NOTICES.md CHANGELOG.md CONTRIBUTING.md SECURITY.md CITATION.cff
+recursive-include configs *.yaml *.md
+recursive-include docs *.md *.json
+recursive-include scripts *.py
+recursive-include examples *.py *.sh *.md *.yaml *.json
+recursive-include tests *.py
+recursive-include constraints *.txt
+include requirements/vggt.txt
+include packages/gear-vla-client/THIRD_PARTY_NOTICES.md
+recursive-include packages/gear-vla-client/licenses *.txt *.md
+include packages/gear-vla-client/pyproject.toml packages/gear-vla-client/MANIFEST.in
+include packages/gear-vla-client/README.md packages/gear-vla-client/LICENSE
+recursive-include packages/gear-vla-client/src *.py
+prune build
+prune checkpoints
+prune artifacts
+prune data
+prune logs
+prune runs
+prune .venv
+global-exclude *.py[cod] .DS_Store

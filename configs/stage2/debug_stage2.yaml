@@ -1,0 +1,54 @@
+name: gear_vla_debug_stage2
+stage: full_policy_finetuning
+model:
+  architecture: debug
+  action_horizon: 2
+  action_dim: 20
+  state_dim: 20
+data:
+  source:
+    path: data/debug_rlds
+    adapter: my_robot
+    adapter_modules: [gear_vla.examples.minimal_rlds_adapter]
+    action_frequency_hz: 2.0
+  loader:
+    shuffle: false
+    num_workers: 0
+  robot:
+    image_size: 4
+    action_horizon: 2
+    action_style: eef_pose
+    control_reference: anchored_relative
+    rotation_representation: rmat6d
+    is_bimanual: false
+  norm_stats: examples/sppro/debug_norm_stats.json
+weight_loader:
+  kind: vla_checkpoint
+  path: checkpoints/debug_stage1/checkpoints/latest-checkpoint.pt
+trainable_modules:
+  names: [action_scale]
+optimizer:
+  learning_rate: 0.001
+  weight_decay: 0.0
+  warmup_steps: 0
+  scheduler: constant
+checkpoint_dir: checkpoints/debug_stage2
+batch_size: 1
+num_train_steps: 2
+gradient_accumulation_steps: 2
+precision: float32
+seed: 7
+tracking:
+  enabled: true
+  backend: jsonl
+  project: gear-vla
+  run_name: sppro-stage2
+  group: sppro-post-training
+  job_type: flow-policy-finetuning
+  tags: [stage2, sppro, flow-matching]
+  mode: disabled
+  log_interval: 20
+  media_log_interval: 1000
+  log_first_batch: true
+  log_checkpoints: final
+  required: false

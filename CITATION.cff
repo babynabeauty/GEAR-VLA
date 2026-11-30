@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+title: "GearVLA"
+message: "If GearVLA contributes to your work, please cite this repository."
+type: software
+authors:
+  - name: "GearVLA contributors"
+version: 0.1.0

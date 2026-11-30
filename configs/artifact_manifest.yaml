@@ -1,0 +1,90 @@
+schema_version: 1
+name: gear-vla-libero-reference
+description: >-
+  External artifacts required by the LIBERO recipes. This inventory is a
+  template, not a download manifest. Null fields are unverified. Bundled FAST
+  assets are inventoried separately in docs/release/provenance.json. Record
+  source, revision, license, and SHA-256 when making an artifact set available.
+workflows:
+  stage1: configs/stage1/libero_stage1.yaml
+  stage2: configs/stage2/libero_stage2.yaml
+  stage2_270k: configs/stage2/libero_stage2_flow_only*.yaml
+  serving: configs/policy/libero_policy.yaml
+  historical_joint270k_serving: configs/policy/libero_policy_joint270k.yaml
+artifacts:
+  base_model:
+    path: checkpoints/iflybot_vlm_vggt
+    kind: directory
+    required_for: [stage1, stage2, stage2_270k, serving]
+    source: external
+    source_url: null
+    revision: null
+    license: null
+    sha256: null
+  pretrained_vla_110k:
+    path: checkpoints/pretrained-vla.pt
+    kind: file
+    required_for: [stage1, stage2]
+    source: external
+    source_url: null
+    revision: null
+    license: null
+    sha256: null
+  pretrained_vla_270k:
+    path: ${GEAR_VLA_PRETRAINED_270K}
+    kind: file
+    required_for: [stage2_270k]
+    source: external
+    source_url: null
+    revision: null
+    license: null
+    sha256: null
+  lapa_dual:
+    path: artifacts/dual.ckpt
+    kind: file
+    required_for: [stage1, stage2, stage2_270k]
+    description: Frozen tokenizer for online training targets; not loaded by the policy server.
+    source: external
+    source_url: null
+    revision: null
+    license: null
+    sha256: null
+  policy_checkpoint:
+    path: null
+    supplied_via: scripts/serve_policy.py --checkpoint /path/to/step-checkpoint.pt
+    kind: file
+    required_for: [serving]
+    description: Weight-only policy checkpoint matching the model config and normalization.
+    source: training_output_or_external
+    source_url: null
+    revision: null
+    license: null
+    sha256: null
+  libero_normalization:
+    path: artifacts/libero_30hz_norm_v5_reference_tail/norm.json
+    kind: file
+    required_for: [stage1, stage2, stage2_270k, serving]
+    source: external
+    source_url: null
+    revision: null
+    license: null
+    sha256: null
+  libero_joint270k_normalization:
+    path: checkpoints/libero_stage2_joint_latent_flow_270k/norm_stats.json
+    kind: file
+    required_for: [historical_joint270k_serving]
+    description: Legacy normalization saved with the recorded step-061439 checkpoint.
+    source: external
+    source_url: null
+    revision: null
+    license: null
+    sha256: null
+  libero_rlds:
+    path: data/libero_abs_rlds
+    kind: directory
+    required_for: [stage1, stage2, stage2_270k]
+    source: external
+    source_url: null
+    revision: null
+    license: null
+    sha256: null

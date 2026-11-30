@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "record_type": "historical_libero_training_and_evaluation",
+  "run_name": "libero-stage2-joint-latent-flow-270k",
+  "training": {
+    "source_record": "logs/libero-stage2-joint-latent-flow-270k/run_config.json",
+    "checkpoint_dir": "checkpoints/libero_stage2_joint_latent_flow_270k",
+    "evaluated_checkpoint": "checkpoints/libero_stage2_joint_latent_flow_270k/checkpoints/step-061439-epoch-00-loss=inf.pt",
+    "evaluated_step": 61439,
+    "warm_start": "step-270000-epoch-00-loss=0.8113.pt",
+    "data_path": "data/libero_abs_rlds",
+    "subsets": [
+      "libero_spatial",
+      "libero_object",
+      "libero_goal",
+      "libero_10",
+      "libero_90"
+    ],
+    "normalization": "checkpoints/libero_stage2_joint_latent_flow_270k/norm_stats.json",
+    "latent_action_target": {
+      "source": "online",
+      "codec": "lapa_dual",
+      "tokenizer": "artifacts/dual.ckpt",
+      "frame_count": 2,
+      "frame_stride": 4,
+      "codes_per_transition": 8,
+      "codebook_size": 32,
+      "fps": 5.0
+    },
+    "objective": {
+      "text_ce_weight": 0.0,
+      "fast_ce_weight": 0.0,
+      "latent_action_ce_weight": 1.0,
+      "flow_matching_weight": 1.0
+    },
+    "trainable_modules": [
+      "action.expert",
+      "embodiment.state_projector",
+      "backbone.language_model",
+      "backbone.geometry_connector",
+      "backbone.vggt_model"
+    ],
+    "parallelism": {
+      "strategy": "deepspeed",
+      "zero_stage": 3,
+      "world_size": 8,
+      "per_device_batch_size": 2,
+      "gradient_accumulation_steps": 2
+    },
+    "runtime": {
+      "python": "3.10.14",
+      "pytorch": "2.6.0+cu124",
+      "cuda": "12.4",
+      "precision": "bfloat16",
+      "gpu": "8 x NVIDIA A800-SXM4-80GB",
+      "deepspeed": "0.16.4",
+      "transformers": "4.48.3"
+    }
+  },
+  "evaluation": {
+    "source_record": "runs/evaluations/libero_joint270k_step061439_train_condition_maskfix_20260915",
+    "suites": [
+      "libero_spatial",
+      "libero_object",
+      "libero_goal",
+      "libero_10"
+    ],
+    "trials_per_task": 1,
+    "seed": 7,
+    "denoise_steps": 10,
+    "execute_steps_per_chunk": 15,
+    "control_frequency_hz": 30,
+    "result": {
+      "successes": 35,
+      "episodes": 40,
+      "success_rate": 0.875
+    },
+    "checkpoint_sha256": null,
+    "checkpoint_sha256_note": "The legacy evaluator did not record a file hash; current serving and evaluation metadata records it."
+  }
+}

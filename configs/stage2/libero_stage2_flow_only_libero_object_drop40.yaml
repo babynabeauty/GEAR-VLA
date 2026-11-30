@@ -1,0 +1,126 @@
+name: gear_vla_libero_stage2_flow_only_libero_object_drop40
+stage: full_policy_finetuning
+model:
+  architecture: iflybot_vlm
+  action_horizon: 30
+  action_dim: 20
+  state_dim: 20
+  base_model_path: checkpoints/iflybot_vlm_vggt
+  gradient_checkpointing: false
+  execution:
+    run_vlm: true
+    run_action_expert: true
+    detach_action_condition: false
+  objective:
+    text_ce_weight: 0.0
+    fast_ce_weight: 0.0
+    latent_action_ce_weight: 0.0
+    flow_matching_weight: 1.0
+  enable_fast_action_tokens: false
+  teacher_force_fast_action_tokens: false
+  enable_latent_action_tokens: true
+  latent_action_tokens:
+    codec: lapa_dual
+    codebook_size: 32
+    frame_count: 2
+    codes_per_transition: 8
+    codebook_groups: 1
+    codebook_size_per_group: 32
+    fps: 5.0
+    frame_stride: 4
+  latent_action_kv_only: true
+  full_prompt_kv: true
+  full_kv_for_inference: true
+  state_projector_enabled: true
+  state_projector_input_dim: 34
+  state_projector_names:
+    - sppro_fold_v7
+    - genrobot
+    - robomind
+    - visuo
+    - gm100
+    - agibot
+    - libero_abs_union
+    - bridge_dataset
+    - fractal20220817_data
+    - berkeley_autolab_ur5
+    - bc_z
+    - furniture_bench_dataset_converted_externally_to_rlds
+    - stanford_hydra_dataset_converted_externally_to_rlds
+  action_expert_num_heads: 16
+  action_expert_gated: false
+  action_expert_dropout: 0.0
+  modality_dropout_enabled: true
+  modality_dropout_wrist_probability: 0.4
+  modality_dropout_state_probability: 0.4
+  modality_dropout_both_probability: 0.0
+  modality_dropout_keep_probability: 0.2
+  image_augmentation: none
+  multi_noise_samples: 5
+  rotation_aux_loss_weight: 0.0
+data:
+  bimanual: true
+  single_to_bimanual_random_pad: false
+  source:
+    path: data/libero_abs_rlds
+    adapter: libero
+    action_frequency_hz: 20.0
+    video_frequency_hz: 20.0
+    subsets: [libero_object]
+    private_threadpool_size: 1
+  loader:
+    shuffle: true
+    shuffle_buffer_size: 5000
+    num_workers: 0
+  latent_action_target_source: online
+  latent_action_tokenizer_path: artifacts/dual.ckpt
+  robot:
+    kind: libero
+    state_projector_name: libero_abs_union
+    image_size: 448
+    state_horizon: 1
+    state_projector_input_dim: 34
+    action_horizon: 30
+    model_action_frequency_hz: 30.0
+    action_duration_seconds: 1.0
+  norm_stats: artifacts/libero_30hz_norm_v5_reference_tail/norm.json
+weight_loader:
+  kind: vla_checkpoint
+  path: ${GEAR_VLA_PRETRAINED_270K}
+trainable_modules:
+  names: [action.expert, embodiment.state_projector, backbone.language_model, backbone.geometry_connector, backbone.vggt_model]
+trainable_state_projectors: [libero_abs_union]
+optimizer:
+  learning_rate: 0.00001
+  weight_decay: 0.0
+  warmup_steps: 3000
+  scheduler: constant
+  mode: pretrain_stage_2
+checkpoint_dir: checkpoints/libero_stage2_flow_only_libero_object_drop40
+checkpoint_interval: 5000
+batch_size: 2
+num_train_steps: 50000
+gradient_accumulation_steps: 2
+precision: bfloat16
+seed: 42
+parallelism:
+  strategy: deepspeed
+  zero_stage: 3
+  reduce_bucket_size: 50000000
+  allgather_bucket_size: 50000000
+  stage3_prefetch_bucket_size: 50000000
+  overlap_communication: true
+tracking:
+  enabled: true
+  backend: jsonl
+  project: gear-vla
+  run_name: libero-stage2-flow-only-libero-object-drop40
+  group: libero-post-training
+  job_type: full-policy-finetuning
+  tags: [stage2, libero, libero-object, absolute-pose, flow-matching, full-prompt-kv, ce-zero, dropout-40]
+  mode: disabled
+  log_interval: 20
+  media_log_interval: 1000
+  log_first_batch: true
+  log_checkpoints: final
+  required: false

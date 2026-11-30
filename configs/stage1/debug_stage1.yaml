@@ -1,0 +1,56 @@
+name: gear_vla_debug_stage1
+stage: state_projector_alignment
+model:
+  architecture: debug
+  action_horizon: 2
+  action_dim: 20
+  state_dim: 20
+  execution:
+    run_vlm: true
+    run_action_expert: true
+    detach_action_condition: false
+  objective:
+    text_ce_weight: 0.0
+    fast_ce_weight: 0.0
+    latent_action_ce_weight: 0.0
+    flow_matching_weight: 1.0
+data:
+  source:
+    path: data/debug_rlds
+    adapter: my_robot
+    adapter_modules: [gear_vla.examples.minimal_rlds_adapter]
+    action_frequency_hz: 2.0
+  loader:
+    shuffle: false
+    num_workers: 0
+  robot:
+    image_size: 4
+    action_horizon: 2
+  norm_stats: examples/sppro/debug_norm_stats.json
+weight_loader:
+  kind: none
+trainable_modules:
+  names: [action_scale]
+optimizer:
+  learning_rate: 0.0001
+  scheduler: constant
+checkpoint_dir: checkpoints/debug_stage1
+batch_size: 1
+num_train_steps: 2
+gradient_accumulation_steps: 1
+precision: float32
+seed: 7
+tracking:
+  enabled: true
+  backend: jsonl
+  project: gear-vla
+  run_name: sppro-stage1
+  group: sppro-post-training
+  job_type: action-token-alignment
+  tags: [stage1, sppro, fast, latent-action]
+  mode: disabled
+  log_interval: 20
+  media_log_interval: 1000
+  log_first_batch: true
+  log_checkpoints: none
+  required: false
