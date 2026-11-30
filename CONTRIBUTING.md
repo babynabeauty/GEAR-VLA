@@ -1,4 +1,4 @@
-# Contributing to GearVLA
+# Contributing to GEAR-VLA
 
 Changes should preserve the public contracts documented in the README and the
 data/normalization contracts validated by the configuration loader.

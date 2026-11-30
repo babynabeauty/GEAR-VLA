@@ -1,5 +1,5 @@
 model:
-  architecture: iflybot_vlm
+  architecture: gear_vla_vlm
   gradient_checkpointing: false
   action_horizon: 30
   action_dim: 20
@@ -31,7 +31,7 @@ model:
   full_kv_for_inference: true
   state_projector_input_dim: 34
   state_projector_names:
-    - sppro_fold_v7
+    - sppro
     - genrobot
     - robomind
     - visuo

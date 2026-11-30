@@ -141,7 +141,7 @@ def test_state_projector_alignment_trains_two_steps_and_loads_into_stage2(
     public_config = json.dumps(config.to_tracking_dict())
     assert str(tmp_path) not in public_config
     tracking_config = trainer._tracking_config()
-    assert tracking_config["checkpoint/source_format"] == "iflybot-vla-target-v3"
+    assert tracking_config["checkpoint/source_format"] == "gear-vla-policy-v3"
     assert tracking_config["checkpoint/source_version"] == 3
     assert model.action_scale.item() == 0.75
     result = trainer.train()

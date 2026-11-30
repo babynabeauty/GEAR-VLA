@@ -81,17 +81,17 @@ def validate_fixed_iflybot_tokenizer(tokenizer: Any) -> None:
     original_size = len(tokenizer)
     if original_size != IFLYBOT_VOCAB_SIZE:
         raise RuntimeError(
-            "iFlyBotVLM tokenizer vocabulary is incompatible: "
+            "GEAR-VLA VLM tokenizer vocabulary is incompatible: "
             f"expected {IFLYBOT_VOCAB_SIZE}, got {original_size}."
         )
 
     register_fixed_tokens(
         tokenizer,
         IFLYBOT_FIXED_TOKEN_IDS,
-        contract="iFlyBotVLM tokenizer",
+        contract="GEAR-VLA VLM tokenizer",
     )
     if tokenizer.pad_token_id is None:
-        raise RuntimeError("iFlyBotVLM tokenizer must define pad_token_id.")
+        raise RuntimeError("GEAR-VLA VLM tokenizer must define pad_token_id.")
 
 
 def unwrap_model(model: Any) -> Any:
@@ -140,7 +140,7 @@ def load_versioned_internvl_vggt_model(
     )
     if configured_vocab_size != IFLYBOT_VOCAB_SIZE:
         raise RuntimeError(
-            "iFlyBotVLM checkpoint has an incompatible language vocabulary: "
+            "GEAR-VLA VLM checkpoint has an incompatible language vocabulary: "
             f"expected {IFLYBOT_VOCAB_SIZE}, got {configured_vocab_size}."
         )
     return InternVLVGGTChatModel.from_pretrained(
@@ -275,7 +275,7 @@ class InternVLVGGTBackboneAdapter(VLMBackboneAdapter):
         if self.enable_gear_vq_action_tokens:
             if self.gear_vq_action_token_config.codec != "lapa_dual":
                 raise ValueError(
-                    "The fixed iFlyBotVLM vocabulary supports lapa_dual latent tokens."
+                    "The fixed GEAR-VLA VLM vocabulary supports lapa_dual latent tokens."
                 )
             self.gear_vq_tokenizer_info = ensure_latent_action_tokens(
                 self.tokenizer,
@@ -363,7 +363,7 @@ class InternVLVGGTBackboneAdapter(VLMBackboneAdapter):
         }
         if mismatches:
             raise RuntimeError(
-                "iFlyBotVLM model violates the fixed vocabulary contract: "
+                "GEAR-VLA VLM model violates the fixed vocabulary contract: "
                 f"expected {IFLYBOT_VOCAB_SIZE}, got {mismatches}."
             )
 

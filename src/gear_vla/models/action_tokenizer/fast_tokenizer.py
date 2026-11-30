@@ -91,7 +91,7 @@ LATENT_ACTION_TOKEN_PREFIX = "<LATENT_ACTION_"
 LATENT_ACTION_TOKEN_SUFFIX = ">"
 @dataclass(frozen=True)
 class FastActionTokenizerConfig:
-    version: str = "iflybot-canonical-fast-v1"
+    version: str = "gear-vla-canonical-fast-v1"
     vocab_size: int = 2048
     min_value: float = -1.0
     max_value: float = 1.0

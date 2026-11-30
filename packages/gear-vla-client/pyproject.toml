@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gear-vla-client"
 version = "0.1.0"
-description = "Lightweight NumPy and WebSocket client for GearVLA policies"
+description = "Lightweight NumPy and WebSocket client for GEAR-VLA policies"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}

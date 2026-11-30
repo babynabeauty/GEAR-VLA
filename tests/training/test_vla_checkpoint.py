@@ -17,6 +17,7 @@ from gear_vla.models.checkpoint import (
     validate_checkpoint_header,
 )
 from gear_vla.models.gear_vla_config import (
+    GEAR_VLA_STATE_PROJECTOR_NAMES,
     IFLYBOT_STATE_PROJECTOR_NAMES,
     ExecutionPlan,
     GearVLAConfig,
@@ -104,7 +105,9 @@ def test_release_filename_and_legacy_weights(tmp_path: Path) -> None:
 
     legacy = step_path.with_name("step-000007-epoch-00-loss=inf.pt")
     VlaCheckpoint.save(
-        legacy, contract=build_checkpoint_header(), model_state=model.get_checkpoint_weights()
+        legacy,
+        contract={**build_checkpoint_header(), "format": "iflybot-vla-target-v3"},
+        model_state=model.get_checkpoint_weights(),
     )
     target = create_model(config)
     VlaCheckpoint.open(legacy).load_into(target)
@@ -316,5 +319,25 @@ def test_iflybot_model_requires_fixed_lapa_vocabulary() -> None:
 def test_new_contract_uses_current_reference_version() -> None:
     contract = build_checkpoint_header()
 
-    assert contract["format"] == VLA_CHECKPOINT_FORMAT
+    assert contract["format"] == VLA_CHECKPOINT_FORMAT == "gear-vla-policy-v3"
     assert contract["version"] == VLA_CHECKPOINT_VERSION
+
+
+def test_legacy_projector_names_keep_their_weight_indices() -> None:
+    config = GearVLAConfig.from_mapping({
+        "architecture": "iflybot_vlm", "base_model_path": "backbone",
+        "state_projector_names": IFLYBOT_STATE_PROJECTOR_NAMES,
+    })
+    projector = GearStateProjector(
+        input_dim=2, hidden_dim=2, projector_names=GEAR_VLA_STATE_PROJECTOR_NAMES,
+    )
+    assert config.architecture == "gear_vla_vlm"
+    assert config.state_projector_names == GEAR_VLA_STATE_PROJECTOR_NAMES
+    assert len(config.state_projector_names) == 13
+    for index, names in enumerate(zip(IFLYBOT_STATE_PROJECTOR_NAMES, GEAR_VLA_STATE_PROJECTOR_NAMES)):
+        for name in names:
+            assert config.state_projector_index(name) == projector.projector_index(name) == index
+
+    custom = GearVLAConfig(architecture="debug", state_projector_names=("sppro", "sppro_fold_v7"))
+    assert custom.state_projector_index("sppro") == 0
+    assert custom.state_projector_index("sppro_fold_v7") == 1

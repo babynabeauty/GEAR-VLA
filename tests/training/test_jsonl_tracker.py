@@ -19,7 +19,13 @@ def test_jsonl_tracker_appends_metrics_without_overwriting_run_config(
         log_dir=str(tmp_path),
     )
     tracker = JsonlTracker(tracking)
-    tracker.start(config={"stage": "stage1", "data": {"path": "/private/data"}})
+    tracker.start(config={
+        "stage": "stage1",
+        "data": {"paths": [
+            "/private/data", r"D:\research\checkpoints\model.pt",
+            r"\\server\share\stats\norm.json", "assets/gear_vla",
+        ]},
+    })
     tracker.log_metrics({"loss/total": 1.25}, step=1)
     tracker.finish(status="finished")
 
@@ -30,7 +36,10 @@ def test_jsonl_tracker_appends_metrics_without_overwriting_run_config(
     log_dir = tmp_path / "stage-one"
     run_config = json.loads((log_dir / "run_config.json").read_text())
     records = [json.loads(line) for line in (log_dir / "metrics.jsonl").read_text().splitlines()]
-    assert run_config == {"data": {"path": "data"}, "stage": "stage1"}
+    assert run_config == {
+        "data": {"paths": ["data", "model.pt", "norm.json", "assets/gear_vla"]},
+        "stage": "stage1",
+    }
     assert [record["global_step"] for record in records] == [1, 2]
     assert records[1]["loss/total"] == 0.75
     assert (log_dir / "media").is_dir()

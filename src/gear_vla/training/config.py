@@ -13,7 +13,7 @@ from gear_vla.datasets.rlds import (
     RldsSourceConfig,
     load_rlds_adapter_modules,
 )
-from gear_vla.models.gear_vla_config import GearVLAConfig, resolve_model_config
+from gear_vla.models.gear_vla_config import GearVLAConfig, canonical_projector_name, resolve_model_config
 from gear_vla.policies.policy_config import parse_robot_config
 from gear_vla.policies.robot_adapters import RobotPolicyConfig, get_robot_adapter
 from gear_vla.shared.assets import load_norm_stats
@@ -247,6 +247,14 @@ class TrainConfig:
     checkpoint_interval: int | None = None
     parallelism: ParallelismConfig = field(default_factory=ParallelismConfig)
     tracking: TrackingConfig = field(default_factory=TrackingConfig)
+
+    def __post_init__(self) -> None:
+        if "sppro_fold_v7" in self.trainable_state_projectors:
+            names = tuple(
+                canonical_projector_name(name, self.model.state_projector_names)
+                for name in self.trainable_state_projectors
+            )
+            object.__setattr__(self, "trainable_state_projectors", names)
 
     def validate(self) -> None:
         if not self.name:
@@ -525,7 +533,9 @@ def validate_config(config: TrainConfig) -> None:
             raise ValueError(
                 "state_projector_alignment requires trainable_state_projectors."
             )
-        projector_name = config.data.robot.state_projector_name
+        projector_name = canonical_projector_name(
+            config.data.robot.state_projector_name, config.model.state_projector_names
+        )
         if (
             config.model.architecture != "debug"
             and projector_name not in config.trainable_state_projectors

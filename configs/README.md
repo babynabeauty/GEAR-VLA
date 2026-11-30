@@ -31,4 +31,6 @@ All LIBERO training presets use `data/libero_abs_rlds/`, `artifacts/libero/norm_
 
 Training writes `runs/<preset>/norm_stats.json` and `runs/<preset>/checkpoints/step-XXXXXX.pt`. Each training checkpoint has a same-stem `.state/` directory for exact resume. To continue an existing run, use its saved configuration and matching checkpoint. The loaders accept older recipe paths and weight filenames.
 
+When moving a run, set `model.base_model_path` in the recipe to the new backbone directory. Trainer state v3 verifies the model, tokenizer, and processor files by content. For v2 states, the loader compares the old and new directories when both are accessible. If the original directory is unavailable, it logs a warning and uses the supplied backbone.
+
 The small-model templates [Stage 1](stage1/debug_stage1.yaml) and [Stage 2](stage2/debug_stage2.yaml) use a user-supplied RLDS source. The CPU test suite generates its own inputs.

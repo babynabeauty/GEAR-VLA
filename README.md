@@ -57,7 +57,7 @@ The `gear_vla_libero_finetune` training preset fine-tunes the action expert, a s
 torchrun --standalone --nproc-per-node=8 scripts/train.py --config gear_vla_libero_finetune
 ```
 
-For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, `gear_vla_libero_goal`, or `gear_vla_libero_long`. The [preset guide](configs/README.md) lists their warm starts and objectives. See the [LIBERO walkthrough](examples/libero/README.md) or the [中文指南](docs/libero_tutorial_zh.md) for checkpointing, serving a newly trained policy, and evaluation.
+For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, `gear_vla_libero_goal`, `gear_vla_libero_long`, or `gear_vla_libero_90`. The [preset guide](configs/README.md) lists their warm starts and objectives. See the [LIBERO walkthrough](examples/libero/README.md) or the [中文指南](docs/libero_tutorial_zh.md) for checkpointing, serving a newly trained policy, and evaluation.
 
 ## Evaluation
 

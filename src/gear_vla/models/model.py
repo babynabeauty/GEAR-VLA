@@ -263,9 +263,9 @@ def create_model(
     if config.architecture == "debug":
         model = DebugGearVLA(config)
         return model.to(dtype=torch_dtype) if torch_dtype is not None else model
-    from .gear_vla import create_iflybot_model
+    from .gear_vla import create_gear_vla_model
 
-    return create_iflybot_model(config, torch_dtype=torch_dtype)
+    return create_gear_vla_model(config, torch_dtype=torch_dtype)
 
 
 def create_model_transform(config: GearVLAConfig):

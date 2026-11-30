@@ -11,9 +11,9 @@ data:
   robot:
     kind: sppro
     image_size: 448
-    # iflybot_vlm checkpoints expose a fixed projector bank. Map a custom
+    # gear_vla_vlm checkpoints expose a fixed projector bank. Map a custom
     # robot into the closest existing branch until a new checkpoint is trained.
-    state_projector_name: sppro_fold_v7
+    state_projector_name: sppro
     is_bimanual: true
     state_projector_input_dim: 34
     action_horizon: 30

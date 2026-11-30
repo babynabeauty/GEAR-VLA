@@ -131,7 +131,7 @@ class GearVLA(
         missing = sorted(required.difference(payload))
         if missing:
             raise KeyError(
-                "iflybot_vlm observations require transformed vision fields: "
+                "gear_vla_vlm observations require transformed vision fields: "
                 f"{missing}."
             )
         state_valid_mask = observation.state_valid_mask
@@ -360,7 +360,7 @@ class GearVLA(
         return ActionPrediction(actions=actions)
 
 
-def create_iflybot_model(
+def create_gear_vla_model(
     config: GearVLAConfig,
     *,
     torch_dtype: torch.dtype | None = None,
@@ -409,4 +409,6 @@ def create_iflybot_model(
     return model
 
 
-__all__ = ["GearVLA", "create_iflybot_model"]
+create_iflybot_model = create_gear_vla_model
+
+__all__ = ["GearVLA", "create_gear_vla_model", "create_iflybot_model"]

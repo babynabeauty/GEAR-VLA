@@ -37,8 +37,8 @@ decoder. Keep the source and target clocks, duration, subsets and adapter schema
 identical between the statistics command and training config.
 
 This example reuses the existing `sppro` policy transform. The supplied
-`data_config.yaml` selects the existing `sppro_fold_v7` projector branch because
-the published `iflybot_vlm` checkpoint has a fixed projector bank. A physically
+`data_config.yaml` selects the existing `sppro` projector branch because
+the published `gear_vla_vlm` checkpoint has a fixed projector bank. A physically
 different robot must map its data into that branch and register its own policy
 config/input/output adapter so training and deployment share controller
 coordinates. Adding a new projector name requires a newly trained checkpoint

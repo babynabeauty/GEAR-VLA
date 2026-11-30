@@ -1,7 +1,7 @@
 name: gear_vla_libero_object
 stage: full_policy_finetuning
 model:
-  architecture: iflybot_vlm
+  architecture: gear_vla_vlm
   action_horizon: 30
   action_dim: 20
   state_dim: 20
@@ -34,7 +34,7 @@ model:
   state_projector_enabled: true
   state_projector_input_dim: 34
   state_projector_names:
-    - sppro_fold_v7
+    - sppro
     - genrobot
     - robomind
     - visuo

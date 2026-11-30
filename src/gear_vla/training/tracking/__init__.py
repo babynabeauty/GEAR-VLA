@@ -8,7 +8,7 @@ import shutil
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 from typing import IO, Any, Protocol, runtime_checkable
 
 import torch
@@ -163,10 +163,12 @@ def _serialize_config(value: Any, *, key: str = "") -> Any:
         return {str(item_key): _serialize_config(item, key=str(item_key)) for item_key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_serialize_config(item, key=key) for item in value]
-    if isinstance(value, Path):
+    if isinstance(value, PurePath):
         value = str(value)
-    if isinstance(value, str) and Path(value).is_absolute():
-        return Path(value).name
+    if isinstance(value, str):
+        if PurePosixPath(value).is_absolute() or PureWindowsPath(value).is_absolute():
+            return PureWindowsPath(value).name or "."
+        return value
     if torch.is_tensor(value):
         return value.detach().to(device="cpu").tolist()
     if hasattr(value, "tolist") and not isinstance(value, (str, bytes)):
@@ -174,7 +176,7 @@ def _serialize_config(value: Any, *, key: str = "") -> Any:
             return value.tolist()
         except (AttributeError, TypeError, ValueError):
             pass
-    if value is None or isinstance(value, (str, bool, int, float)):
+    if value is None or isinstance(value, (bool, int, float)):
         return value
     return str(value)
 

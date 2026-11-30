@@ -9,7 +9,7 @@ description = "Geometry-aware vision-language-action training and deployment"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}
-authors = [{name = "GearVLA contributors"}]
+authors = [{name = "GEAR-VLA contributors"}]
 keywords = ["robotics", "vision-language-action", "robot learning", "pytorch"]
 classifiers = [
     "Development Status :: 3 - Alpha",

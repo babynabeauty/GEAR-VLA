@@ -45,6 +45,8 @@ examples/libero/setup.sh /path/to/LIBERO
 examples/libero/run_evaluation.sh --suite libero_spatial --host 127.0.0.1 --port 7000
 ```
 
+After moving the checkout, rerun `setup.sh` with the same LIBERO source tree to regenerate the simulator's local asset paths. Published evaluation records identify the simulator source by its fingerprint.
+
 For a remote policy server, set `--host` to the model machine's address. The server also exposes `/healthz`. To check the connection and camera pipeline, add `--task-id 0 --max-steps 2 --no-video`. For a complete five-suite run:
 
 ```bash

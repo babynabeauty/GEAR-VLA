@@ -37,8 +37,8 @@ if [[ ! -x "${RUNTIME_DIR}/bin/python" ]]; then
   "${PYTHON_BIN}" -m venv "${RUNTIME_DIR}"
 fi
 
-"${RUNTIME_DIR}/bin/pip" install --index-url https://download.pytorch.org/whl/cpu "torch==2.6.0"
-"${RUNTIME_DIR}/bin/pip" install \
+"${RUNTIME_DIR}/bin/python" -m pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.6.0"
+"${RUNTIME_DIR}/bin/python" -m pip install \
   "numpy==1.24.4" \
   "mujoco==3.2.3" \
   "robosuite==1.4.0" \
@@ -51,7 +51,7 @@ fi
   "PyYAML>=6,<7" \
   "websockets>=15,<16" \
   "msgpack>=1.0,<2"
-"${RUNTIME_DIR}/bin/pip" install "${ROOT_DIR}/packages/gear-vla-client[libero]"
+"${RUNTIME_DIR}/bin/python" -m pip install "${ROOT_DIR}/packages/gear-vla-client[libero]"
 
 SITE_PACKAGES="$("${RUNTIME_DIR}/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
 ROBOSUITE_DIR="${SITE_PACKAGES}/robosuite"
@@ -61,15 +61,23 @@ fi
 
 mkdir -p "${CONFIG_DIR}"
 cat > "${SOURCE_RECORD}" <<EOF
-source_path: ${SOURCE_DIR}
 fingerprint: ${SOURCE_FINGERPRINT}
 EOF
-cat > "${CONFIG_DIR}/config.yaml" <<EOF
-assets: ${LIBERO_DIR}/libero/libero/assets
-bddl_files: ${LIBERO_DIR}/libero/libero/bddl_files
-benchmark_root: ${LIBERO_DIR}/libero/libero
-datasets: ${LIBERO_DIR}/libero/datasets
-init_states: ${LIBERO_DIR}/libero/libero/init_files
-EOF
+"${RUNTIME_DIR}/bin/python" - "${LIBERO_DIR}" "${CONFIG_DIR}/config.yaml" <<'PY'
+from pathlib import Path
+import sys
+import yaml
+
+root = Path(sys.argv[1]) / "libero"
+benchmark = root / "libero"
+paths = {
+    "assets": benchmark / "assets",
+    "bddl_files": benchmark / "bddl_files",
+    "benchmark_root": benchmark,
+    "datasets": root / "datasets",
+    "init_states": benchmark / "init_files",
+}
+Path(sys.argv[2]).write_text(yaml.safe_dump({k: str(v) for k, v in paths.items()}), encoding="utf-8")
+PY
 
 echo "LIBERO evaluation environment is ready at ${RUNTIME_DIR}"

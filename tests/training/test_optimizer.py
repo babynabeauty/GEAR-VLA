@@ -143,4 +143,6 @@ def test_optimizer_mode_is_recorded_in_training_checkpoint_state(tmp_path) -> No
     )
 
     assert state["optimizer_mode"] == "pretrain_stage_2"
-    assert state["model_config"] == manager.model_config.to_dict()
+    expected_config = manager.model_config.to_dict()
+    del expected_config["base_model_path"]
+    assert state["model_config"] == expected_config

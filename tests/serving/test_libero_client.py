@@ -10,6 +10,7 @@ from gear_vla_client import libero as libero_client
 from examples.libero.evaluate import (
     EvalConfig,
     _run_episode,
+    _simulator_metadata,
     parse_args,
     suite_max_steps,
 )
@@ -88,6 +89,18 @@ def test_libero_spatial_defaults_match_reference_baseline() -> None:
     assert config.control_frequency_hz == 30
     assert config.max_steps == 330
     assert config.resolution == 256
+
+
+def test_evaluator_reads_only_the_fingerprint_from_legacy_source_records(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LIBERO_CONFIG_PATH", str(tmp_path))
+    (tmp_path / "source.yaml").write_text(
+        "source_path: /home/research/private/LIBERO\nfingerprint: abc123\n", encoding="utf-8",
+    )
+    metadata = _simulator_metadata()
+    assert metadata["libero_source_fingerprint"] == "abc123"
+    assert "libero_source_path" not in metadata
 
 
 class _Controller:

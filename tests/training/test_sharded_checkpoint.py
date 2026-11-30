@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import random
+import shutil
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,7 +13,7 @@ import torch
 from torch import nn
 
 from gear_vla.models.checkpoint import VlaCheckpoint
-from gear_vla.models.gear_vla_config import GearVLAConfig
+from gear_vla.models.gear_vla_config import GEAR_VLA_STATE_PROJECTOR_NAMES, GearVLAConfig
 from gear_vla.models.model import create_model
 from gear_vla.policies.sppro_policy import SPPROPolicyConfig
 from gear_vla.training.checkpoints import (
@@ -373,6 +374,66 @@ def test_exact_resume_requires_the_same_model_config(tmp_path: Path) -> None:
     checkpoints.model_config = changed_config
     with pytest.raises(ValueError, match="same model configuration"):
         checkpoints.restore(checkpoint, rank=0)
+
+
+def test_exact_resume_follows_backbone_contents_across_directories(tmp_path: Path, caplog) -> None:
+    original = tmp_path / "first" / "backbone"
+    original.mkdir(parents=True)
+    (original / "config.json").write_text("{}", encoding="utf-8")
+    (original / "tokenizer.json").write_text('{"version": 1}', encoding="utf-8")
+    (original / "model.safetensors").write_bytes(b"model weights")
+    relocated = tmp_path / "second" / "renamed-backbone"
+    shutil.copytree(original, relocated)
+
+    def manager(directory: Path) -> CheckpointManager:
+        model = create_model(GearVLAConfig(architecture="debug"))
+        # Exercise the real backbone identity contract with a small CPU model.
+        model.config = GearVLAConfig(
+            architecture="gear_vla_vlm", base_model_path=str(directory),
+            state_projector_names=GEAR_VLA_STATE_PROJECTOR_NAMES,
+        )
+        optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+        return CheckpointManager(
+            output_dir=tmp_path / "run", stage="full_policy_finetuning", model=model,
+            model_config=model.config, norm_stats={}, optimizer=optimizer,
+            scheduler=torch.optim.lr_scheduler.LambdaLR(optimizer, lambda _: 1.0),
+            parallel_runtime=_FakeShardedRuntime(model),
+        )
+
+    initial = manager(original)
+    checkpoint = initial.save(
+        global_step=3, optimizer_step=3, trainer_state={"world_size": 1},
+        rng_states=[capture_rng_state()],
+        tracker_state=TrackerCheckpointState(backend="none", run_id=None, project=None, entity=None),
+    )
+    state_path = checkpoint_state_dir(checkpoint) / "trainer_state.pt"
+    state = torch.load(state_path, map_location="cpu", weights_only=False)
+    assert state["format"] == "gear-vla-training-state-v3"
+    assert "base_model_path" not in state["model_config"]
+    assert state["backbone_sha256"].startswith("sha256:")
+    (relocated / "README.md").write_text("Local installation notes", encoding="utf-8")
+    assert manager(relocated).restore(checkpoint, rank=0).global_step == 3
+    for filename in ("model.safetensors", "tokenizer.json"):
+        (relocated / filename).write_bytes(b"changed")
+        with pytest.raises(ValueError, match="same backbone contents"):
+            manager(relocated).restore(checkpoint, rank=0)
+        shutil.copyfile(original / filename, relocated / filename)
+
+    # A v2 state identifies the backbone by its original location.
+    state["format"] = "gear-vla-training-state-v2"
+    del state["backbone_sha256"]
+    state["model_config"] = {
+        **initial.model_config.to_dict(), "architecture": "iflybot_vlm",
+        "state_projector_names": ("sppro_fold_v7", *GEAR_VLA_STATE_PROJECTOR_NAMES[1:]),
+    }
+    torch.save(state, state_path)
+    assert manager(relocated).restore(checkpoint, rank=0).global_step == 3
+    (original / "model.safetensors").write_bytes(b"different available source")
+    with pytest.raises(ValueError, match="same backbone contents"):
+        manager(relocated).restore(checkpoint, rank=0)
+    original.rename(original.with_name("moved-away"))
+    assert manager(relocated).restore(checkpoint, rank=0).global_step == 3
+    assert "no backbone digest" in caplog.text
 
 
 def test_deepspeed_backward_performs_engine_step() -> None:

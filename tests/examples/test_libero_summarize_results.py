@@ -29,7 +29,8 @@ SUCCESSFUL_TASKS = {
 def _server_metadata() -> dict[str, object]:
     return {
         "checkpoint_path": "checkpoints/step-061439.pt",
-        "checkpoint_sha256": "sha256:test-checkpoint",
+        "checkpoint_sha256": "sha256:" + "a" * 64,
+        "checkpoint_format": "iflybot-vla-target-v3",
         "checkpoint_step": 61439,
         "norm_artifact_hash": "sha256:test-norm",
         "denoise_steps": 10,
@@ -198,3 +199,58 @@ def test_summarize_rejects_missing_task(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="missing one or more"):
         summarize_results.summarize(tmp_path, execute_steps=15)
+
+
+def test_five_suites_accept_relocated_identical_weights_and_simulator(tmp_path: Path) -> None:
+    successes = {**SUCCESSFUL_TASKS, "libero_90": 83}
+    _write_run(tmp_path, suite_summaries=True, successes_by_suite=successes)
+    for path in tmp_path.glob("*/summary.json"):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if path.parent.name == "libero_spatial":
+            record["server_metadata"]["checkpoint_path"] = r"D:\research\weights\step-061439.pt"
+            record["simulator_metadata"]["libero_source_path"] = r"D:\research\LIBERO"
+        else:
+            record["server_metadata"].update(
+                checkpoint_path="/mnt/new/weights/model.pt", checkpoint_step=None,
+                policy="gear_vla_libero", checkpoint_format="gear-vla-policy-v3",
+            )
+        path.write_text(json.dumps(record), encoding="utf-8")
+    result = summarize_results.summarize(tmp_path, 15, require_libero_90=True)
+    assert result["total"]["successes"] == sum(successes.values())
+    assert result["server_metadata"]["checkpoint_path"] == "step-061439.pt"
+    assert result["server_metadata"]["policy"] == "gear_vla_libero"
+    assert result["server_metadata"]["checkpoint_sha256"] == "sha256:" + "a" * 64
+    assert "libero_source_path" not in result["simulator_metadata"]
+    assert result["run_root"] == tmp_path.name
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("checkpoint_sha256", "sha256:" + "b" * 64),
+    ("norm_artifact_hash", "different-statistics"),
+    ("denoise_steps", 3),
+])
+def test_summarize_rejects_changed_policy_or_inference_settings(tmp_path: Path, field, value) -> None:
+    _write_run(tmp_path, suite_summaries=True)
+    path = tmp_path / "libero_10/summary.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["server_metadata"][field] = value
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(ValueError, match="same policy metadata"):
+        summarize_results.summarize(tmp_path, 15)
+
+
+def test_step_only_records_retain_their_original_location_check(tmp_path: Path) -> None:
+    _write_run(tmp_path, suite_summaries=True)
+    for path in tmp_path.glob("*/summary.json"):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        del record["server_metadata"]["checkpoint_sha256"]
+        path.write_text(json.dumps(record), encoding="utf-8")
+    result = summarize_results.summarize(tmp_path, 15)
+    assert result["evaluation"]["checkpoint_identity_recorded"] is False
+    assert result["server_metadata"]["checkpoint_path"] == "step-061439.pt"
+    path = tmp_path / "libero_10/summary.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    record["server_metadata"]["checkpoint_path"] = "/other/checkpoints/step-061439.pt"
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(ValueError, match="same policy metadata"):
+        summarize_results.summarize(tmp_path, 15)

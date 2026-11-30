@@ -24,6 +24,8 @@ python examples/libero/summarize_results.py \
 
 The JSON output includes `total.suite_count`, the pooled rate in `total.success_rate`, and the equally weighted rate in `total.unweighted_suite_average`.
 
+Across suites, the summarizer checks `server_metadata.checkpoint_sha256`, normalization statistics, inference settings, and simulator metadata. The same weight file can be renamed or moved. Its display name is recorded in `checkpoint_path`. Archived records that identify weights only by training step retain their original location checks.
+
 ## Archived four-suite run
 
 An earlier evaluation recorded 35 successes in 40 rollouts (87.5%) with seed 7 and one trial per task. It used the `gear_vla_libero` policy preset, ten denoising steps, a 30 Hz controller, and fifteen executed actions per prediction. Its [per-task outcomes](libero_results.json) and [training and evaluation record](libero_historical_run.json) identify that checkpoint by training step. New evaluations also record the checkpoint digest and normalization identity.

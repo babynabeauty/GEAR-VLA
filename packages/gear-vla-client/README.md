@@ -1,4 +1,4 @@
-# GearVLA Client
+# GEAR-VLA Client
 
 gear-vla-client contains the robot-side transport and execution runtime. It
 has no Torch or training dependency.

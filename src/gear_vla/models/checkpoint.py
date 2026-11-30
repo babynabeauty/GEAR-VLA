@@ -12,7 +12,8 @@ import torch
 from .gear_vla_config import GearVLAConfig
 
 
-VLA_CHECKPOINT_FORMAT = "iflybot-vla-target-v3"
+VLA_CHECKPOINT_FORMAT = "gear-vla-policy-v3"
+_LEGACY_CHECKPOINT_FORMAT = "iflybot-vla-target-v3"
 VLA_CHECKPOINT_VERSION = 3
 VLA_CHECKPOINT_SEMANTICS = "weight_only_warm_start"
 
@@ -57,7 +58,7 @@ def validate_checkpoint_header(contract: Mapping[str, Any]) -> None:
     missing = sorted(required.difference(contract))
     if missing:
         raise ValueError(f"Checkpoint contract is missing fields: {missing}.")
-    if contract["format"] != VLA_CHECKPOINT_FORMAT:
+    if contract["format"] not in (VLA_CHECKPOINT_FORMAT, _LEGACY_CHECKPOINT_FORMAT):
         raise ValueError(
             "Unsupported VLA checkpoint format: "
             f"{contract['format']!r}; expected {VLA_CHECKPOINT_FORMAT!r}."

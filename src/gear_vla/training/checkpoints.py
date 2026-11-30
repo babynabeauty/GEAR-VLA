@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 import json
+import logging
+import os
 import random
 from pathlib import Path
 import shutil
@@ -20,7 +23,7 @@ from gear_vla.models.checkpoint import (
     build_checkpoint_header,
 )
 from gear_vla.models.gear_vla_config import GearVLAConfig
-from gear_vla.shared.assets import NORM_STATS_NAME, save_norm_stats
+from gear_vla.shared.assets import NORM_STATS_NAME, content_hash, file_sha256, save_norm_stats
 
 if TYPE_CHECKING:
     from .config import WeightLoaderConfig
@@ -31,7 +34,26 @@ ACCELERATOR_STATE_DIR = "accelerator-state"
 TRAINER_STATE_NAME = "trainer_state.pt"
 TRACKER_STATE_NAME = "tracker_state.json"
 LATEST_CHECKPOINT_NAME = "latest-checkpoint.pt"
-TRAINING_STATE_FORMAT = "gear-vla-training-state-v2"
+TRAINING_STATE_FORMAT = "gear-vla-training-state-v3"
+_LEGACY_TRAINING_STATE_FORMAT = "gear-vla-training-state-v2"
+
+
+def _backbone_sha256(directory: Path) -> str:
+    """Identify local model, tokenizer and processor files independently of their installation root."""
+    artifacts = {}
+    for parent, directories, filenames in os.walk(directory):
+        directories[:] = [name for name in directories if not name.startswith(".")]
+        for name in filenames:
+            if name.startswith("."):
+                continue
+            path = Path(parent, name)
+            if path.suffix in {".bin", ".safetensors", ".model", ".tiktoken", ".jinja", ".json", ".py"} or (
+                name in {"merges.txt", "vocab.txt"}
+            ):
+                artifacts[path.relative_to(directory).as_posix()] = file_sha256(path)
+    if not artifacts:
+        raise ValueError(f"No backbone model or tokenizer files found in {directory}.")
+    return content_hash(artifacts)
 
 
 def load_initial_weights(model: nn.Module, config: WeightLoaderConfig) -> None:
@@ -246,6 +268,44 @@ class CheckpointManager:
         self.parallel_runtime = parallel_runtime
         self.optimizer_mode = str(optimizer_mode)
 
+    @cached_property
+    def _backbone_identity(self) -> str | None:
+        if self.model_config.architecture == "debug":
+            return None
+        if not self.model_config.base_model_path:
+            raise ValueError("A backbone directory is required for exact checkpoint resume.")
+        return _backbone_sha256(Path(self.model_config.base_model_path))
+
+    def _resume_model_config(self) -> dict[str, Any]:
+        config = self.model_config.to_dict()
+        del config["base_model_path"]
+        return config
+
+    def _check_resume_model(self, state: Mapping[str, Any]) -> None:
+        saved = state.get("model_config")
+        if not isinstance(saved, Mapping):
+            raise ValueError("Exact checkpoint resume requires a saved model configuration.")
+        if state["format"] == _LEGACY_TRAINING_STATE_FORMAT:
+            # Older sidecars have a local path but no content digest.
+            previous = GearVLAConfig.from_mapping(saved).to_dict()
+            original_path = previous.pop("base_model_path")
+            if previous != self._resume_model_config():
+                raise ValueError("Exact checkpoint resume requires the same model configuration.")
+            if self.model_config.architecture != "debug" and original_path != self.model_config.base_model_path:
+                if original_path and Path(original_path).is_dir():
+                    if _backbone_sha256(Path(original_path)) != self._backbone_identity:
+                        raise ValueError("Exact checkpoint resume requires the same backbone contents.")
+                else:
+                    logging.getLogger(__name__).warning(
+                        "This v2 trainer state has no backbone digest and its original directory "
+                        "is unavailable. Resume will use the configured backbone."
+                    )
+            return
+        if saved != self._resume_model_config():
+            raise ValueError("Exact checkpoint resume requires the same model configuration.")
+        if "backbone_sha256" not in state or state["backbone_sha256"] != self._backbone_identity:
+            raise ValueError("Exact checkpoint resume requires the same backbone contents.")
+
     def _paths(self, global_step: int) -> _CheckpointPaths:
         name = f"step-{global_step:06d}"
         root = self.output_dir / "checkpoints"
@@ -289,7 +349,7 @@ class CheckpointManager:
         state = {
             "format": TRAINING_STATE_FORMAT,
             "stage": self.stage,
-            "model_config": self.model_config.to_dict(),
+            "model_config": self._resume_model_config(),
             "optimizer_mode": self.optimizer_mode,
             "global_step": int(global_step),
             "optimizer_step": int(optimizer_step),
@@ -324,6 +384,7 @@ class CheckpointManager:
         error = None
         if runtime.distributed.is_primary:
             try:
+                training_state["backbone_sha256"] = self._backbone_identity
                 VlaCheckpoint.save(
                     paths.checkpoint_staging,
                     contract=contract,
@@ -402,7 +463,7 @@ class CheckpointManager:
                 f"Exact resume sidecar does not exist: {state_dir}"
             )
         state = _load_torch_state(state_dir / TRAINER_STATE_NAME)
-        if state.get("format") != TRAINING_STATE_FORMAT:
+        if state.get("format") not in (TRAINING_STATE_FORMAT, _LEGACY_TRAINING_STATE_FORMAT):
             raise ValueError("Checkpoint has no compatible trainer resume state.")
         _check_resume_binding(checkpoint, state)
         if state.get("stage") != self.stage:
@@ -410,10 +471,17 @@ class CheckpointManager:
                 "Checkpoint stage does not match the requested training stage: "
                 f"expected {self.stage!r}, got {state.get('stage')!r}."
             )
-        if state.get("model_config") != self.model_config.to_dict():
-            raise ValueError(
-                "Exact checkpoint resume requires the same model configuration."
-            )
+        # A worker with a different local backbone must fail before peers enter a sharded restore.
+        from .parallel import all_gather_object
+
+        model_error = None
+        try:
+            self._check_resume_model(state)
+        except (OSError, TypeError, ValueError) as error:
+            model_error = str(error)
+        for error_message in all_gather_object(model_error):
+            if error_message is not None:
+                raise ValueError(error_message)
         if state.get("optimizer_mode") != self.optimizer_mode:
             raise ValueError(
                 "Exact checkpoint resume requires the same optimizer mode: "

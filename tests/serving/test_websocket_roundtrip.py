@@ -58,3 +58,15 @@ def test_websocket_metadata_contract_compares_structured_values() -> None:
             }
         )
     client._connection.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("legacy_server", [True, False])
+def test_websocket_accepts_policy_and_format_aliases(legacy_server: bool) -> None:
+    old = {"policy": "iflybot_libero_eef_v1", "checkpoint_format": "iflybot-vla-target-v3"}
+    new = {"policy": "gear_vla_libero", "checkpoint_format": "gear-vla-policy-v3"}
+    client = object.__new__(WebSocketClient)
+    client._connection = Mock()
+    client.server_metadata = old if legacy_server else new
+    client._validate_metadata(new if legacy_server else old)
+    with pytest.raises(ValueError, match="metadata"):
+        client._validate_metadata({"policy": "other_robot"})

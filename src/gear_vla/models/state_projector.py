@@ -6,6 +6,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from .gear_vla_config import canonical_projector_bank, canonical_projector_name
+
 
 class _StateProjectionBranch(nn.Module):
     """One robot-specific state interface."""
@@ -57,6 +59,7 @@ class GearStateProjector(nn.Module):
             raise ValueError(f"input_dim must be positive, got {input_dim}")
         if hidden_dim <= 0:
             raise ValueError(f"hidden_dim must be positive, got {hidden_dim}")
+        projector_names = canonical_projector_bank(projector_names)
         if not projector_names or len(set(projector_names)) != len(projector_names):
             raise ValueError("projector_names must be non-empty and unique.")
 
@@ -95,7 +98,7 @@ class GearStateProjector(nn.Module):
 
     def projector_index(self, name: str) -> int:
         try:
-            return self.projector_names.index(name)
+            return self.projector_names.index(canonical_projector_name(name, self.projector_names))
         except ValueError as exc:
             raise ValueError(
                 f"Unknown state projector {name!r}; configured names are "

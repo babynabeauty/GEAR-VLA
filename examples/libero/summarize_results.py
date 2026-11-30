@@ -4,8 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 from typing import Any
 
@@ -25,6 +26,32 @@ SUITE_REFERENCE_STEPS = {
     "libero_90": 400,
 }
 REFERENCE_CONTROL_FREQUENCY_HZ = 20
+
+
+def public_run_path(path: Path) -> str:
+    value = str(path)
+    if PureWindowsPath(value).is_absolute() or PurePosixPath(value).is_absolute():
+        return PureWindowsPath(value).name or "."
+    return value
+
+
+def public_server_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
+    """Keep public policy names and a portable locator, including for old servers."""
+    result = dict(metadata)
+    if result.get("policy") == "iflybot_libero_eef_v1":
+        result["policy"] = "gear_vla_libero"
+    elif result.get("policy") == "iflybot_vlm":
+        result["policy"] = "gear_vla_vlm"
+    if result.get("checkpoint_format") == "iflybot-vla-target-v3":
+        result["checkpoint_format"] = "gear-vla-policy-v3"
+    location = result.get("checkpoint_path")
+    if isinstance(location, str) and location:
+        name = PureWindowsPath(location).name
+        if name != location and not result.get("checkpoint_sha256"):
+            # Old step-only records cannot establish that two locations contain the same bytes.
+            result["legacy_checkpoint_location_sha256"] = hashlib.sha256(location.encode()).hexdigest()
+        result["checkpoint_path"] = name
+    return result
 
 
 def _expected_steps(suite: str, control_frequency_hz: int) -> int:
@@ -130,6 +157,7 @@ def summarize(
 ) -> dict[str, Any]:
     suites: dict[str, dict[str, Any]] = {}
     reference_metadata: dict[str, Any] | None = None
+    reference_identity: dict[str, Any] | None = None
     reference_eval: dict[str, Any] | None = None
     reference_simulator: dict[str, Any] | None = None
     simulator_seen = False
@@ -170,20 +198,23 @@ def summarize(
             if task_id in tasks:
                 raise ValueError(f"Duplicate {suite} task {task_id}.")
             tasks[task_id] = payload
-            metadata = payload["server_metadata"]
+            metadata = public_server_metadata(payload["server_metadata"])
             for key in ("norm_artifact_hash", "denoise_steps"):
                 if metadata.get(key) in (None, ""):
                     raise ValueError(f"{path} is missing server metadata {key!r}.")
-            has_checkpoint_identity = all(
-                metadata.get(key) not in (None, "")
-                for key in ("checkpoint_path", "checkpoint_sha256")
-            )
-            if metadata.get("checkpoint_step") in (None, ""):
-                digest = metadata.get("checkpoint_sha256")
-                if not has_checkpoint_identity or not isinstance(digest, str) or not re.fullmatch(
-                    r"sha256:[0-9a-f]{64}", digest
-                ):
-                    raise ValueError(f"{path} is missing a checkpoint step or SHA-256 identity.")
+            digest = metadata.get("checkpoint_sha256")
+            has_checkpoint_identity = digest not in (None, "")
+            if has_checkpoint_identity:
+                if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest, re.I):
+                    raise ValueError(f"{path} has an invalid checkpoint SHA-256 identity.")
+                metadata["checkpoint_sha256"] = digest.lower()
+            elif metadata.get("checkpoint_step") in (None, ""):
+                raise ValueError(f"{path} is missing a checkpoint step or SHA-256 identity.")
+            identity = metadata.copy()
+            if has_checkpoint_identity:
+                # Both the filename and a legacy step inferred from it can change on relocation.
+                identity.pop("checkpoint_path", None)
+                identity.pop("checkpoint_step", None)
             if checkpoint_identity_recorded is None:
                 checkpoint_identity_recorded = has_checkpoint_identity
             elif has_checkpoint_identity != checkpoint_identity_recorded:
@@ -193,6 +224,7 @@ def summarize(
             evaluation = payload["config"]
             if reference_metadata is None:
                 reference_metadata = metadata
+                reference_identity = identity
                 reference_eval = {
                     key: evaluation[key]
                     for key in (
@@ -202,7 +234,7 @@ def summarize(
                         "resolution",
                     )
                 }
-            elif metadata != reference_metadata:
+            elif identity != reference_identity:
                 raise ValueError(f"{path} does not use the same policy metadata.")
             elif any(evaluation[key] != reference_eval[key] for key in reference_eval):
                 raise ValueError(f"{path} does not use the same evaluation settings.")
@@ -223,6 +255,15 @@ def summarize(
             simulator = payload.get("simulator_metadata")
             if simulator is not None and not isinstance(simulator, dict):
                 raise ValueError(f"{path} has invalid simulator metadata.")
+            if isinstance(simulator, dict):
+                simulator = simulator.copy()
+                source_path = simulator.pop("libero_source_path", None)
+                if source_path is not None and not isinstance(source_path, str):
+                    raise ValueError(f"{path} has an invalid simulator source path.")
+                if source_path and not simulator.get("libero_source_fingerprint"):
+                    simulator["legacy_source_location_sha256"] = hashlib.sha256(
+                        source_path.encode()
+                    ).hexdigest()
             if not simulator_seen:
                 reference_simulator = simulator
                 simulator_seen = True
@@ -267,7 +308,7 @@ def summarize(
         },
         "server_metadata": reference_metadata or {},
         "simulator_metadata": reference_simulator,
-        "run_root": str(run_root),
+        "run_root": public_run_path(run_root),
     }
 
 
@@ -286,7 +327,7 @@ def main() -> None:
         parser.error("--execute-steps must be positive")
     try:
         result = summarize(
-            args.run_root.expanduser().resolve(),
+            args.run_root.expanduser(),
             args.execute_steps,
             require_libero_90=args.require_libero_90,
         )

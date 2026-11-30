@@ -6,6 +6,7 @@ import logging
 from collections.abc import Mapping
 from pathlib import Path
 
+from gear_vla.models.checkpoint import VLA_CHECKPOINT_FORMAT, validate_checkpoint_header
 from gear_vla.policies.policy import GearVLAPolicy
 from gear_vla.policies.policy_config import (
     PolicyConfig,
@@ -53,12 +54,13 @@ def _server_metadata(
         )
     if not config.normalization_path:
         raise ValueError("Policy serving requires normalization_path.")
+    validate_checkpoint_header(contract)
     metadata: dict[str, object] = {
         "policy": config.model.architecture,
         "action_dim": config.model.action_dim,
         "action_horizon": config.model.action_horizon,
         "checkpoint_step": getattr(policy.model, "checkpoint_step", None),
-        "checkpoint_format": contract["format"],
+        "checkpoint_format": VLA_CHECKPOINT_FORMAT,
         "checkpoint_version": contract["version"],
         "checkpoint_semantics": contract["checkpoint_semantics"],
         "norm_artifact_hash": _normalization_artifact_hash(
@@ -70,7 +72,7 @@ def _server_metadata(
         checkpoint_path = Path(checkpoint_path).expanduser().resolve()
         metadata.update(
             {
-                "checkpoint_path": str(checkpoint_path),
+                "checkpoint_path": checkpoint_path.name,
                 "checkpoint_sha256": file_sha256(checkpoint_path),
             }
         )
@@ -79,7 +81,7 @@ def _server_metadata(
     frequency = float(config.robot.model_action_frequency_hz)
     metadata.update(
         {
-            "policy": "iflybot_libero_eef_v1",
+            "policy": "gear_vla_libero",
             "request_format": "libero_eef_site_rmat6d_v1",
             "state_reference": "osc_grip_site",
             "dataset_name": config.robot.state_projector_name,
@@ -103,7 +105,7 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     )
-    parser = argparse.ArgumentParser(description="Serve a trained GearVLA policy.")
+    parser = argparse.ArgumentParser(description="Serve a trained GEAR-VLA policy.")
     parser.add_argument("--config", required=True, help="Policy preset name or YAML file.")
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--host", default="0.0.0.0")

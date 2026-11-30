@@ -54,7 +54,8 @@ def test_server_metadata_uses_loaded_checkpoint_and_normalization_contracts(
 
     metadata = _server_metadata(config, policy)
 
-    assert metadata["checkpoint_format"] == "iflybot-vla-target-v3"
+    assert metadata["checkpoint_format"] == "gear-vla-policy-v3"
+    assert metadata["policy"] == "gear_vla_libero"
     assert metadata["checkpoint_version"] == 3
     assert metadata["checkpoint_semantics"] == "weight_only_warm_start"
     assert metadata["checkpoint_step"] == 10_000
@@ -91,7 +92,7 @@ def test_server_metadata_records_checkpoint_identity(
 
     metadata = _server_metadata(config, policy)
 
-    assert metadata["checkpoint_path"] == str(checkpoint_path.resolve())
+    assert metadata["checkpoint_path"] == checkpoint_path.name
     assert metadata["checkpoint_sha256"] == (
         "sha256:47320987f9a49d5b00119b960f247a956773f57543982b8bfcb6da5bb3afd9ef"
     )

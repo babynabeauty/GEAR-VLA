@@ -21,8 +21,10 @@ from gear_vla_client.runtime import Runtime, StepCompleted
 
 if __package__:
     from .runtime_environment import LiberoEnvironmentAdapter
+    from .summarize_results import public_run_path, public_server_metadata
 else:
     from runtime_environment import LiberoEnvironmentAdapter
+    from summarize_results import public_run_path, public_server_metadata
 
 
 LOGGER = logging.getLogger("gear_vla.libero")
@@ -231,9 +233,9 @@ def evaluate(config: EvalConfig) -> dict[str, Any]:
         }
     successes = sum(item["success"] for item in episodes)
     summary = {
-        "config": {**asdict(config), "output_dir": str(config.output_dir)},
+        "config": {**asdict(config), "output_dir": public_run_path(config.output_dir)},
         "episodes": len(episodes),
-        "server_metadata": dict(client.server_metadata),
+        "server_metadata": public_server_metadata(dict(client.server_metadata)),
         "simulator_metadata": _simulator_metadata(),
         "evaluation": {"execute_steps_per_chunk": CHUNK_EXECUTE_STEPS},
         "successes": successes,
@@ -254,7 +256,6 @@ def _slug(value: str) -> str:
 def _simulator_metadata() -> dict[str, str | None]:
     metadata: dict[str, str | None] = {
         "mujoco_gl": os.environ.get("MUJOCO_GL"),
-        "libero_source_path": None,
         "libero_source_fingerprint": None,
     }
     for module_name in ("libero", "mujoco", "robosuite", "bddl", "gym", "torch"):
@@ -276,17 +277,13 @@ def _simulator_metadata() -> dict[str, str | None]:
     if source_record.is_file():
         for line in source_record.read_text(encoding="utf-8").splitlines():
             key, separator, value = line.partition(": ")
-            if separator and key in {"source_path", "fingerprint"}:
-                metadata[
-                    "libero_source_path"
-                    if key == "source_path"
-                    else "libero_source_fingerprint"
-                ] = value
+            if separator and key == "fingerprint":
+                metadata["libero_source_fingerprint"] = value.strip()
     return metadata
 
 
 def parse_args(argv: list[str] | None = None) -> EvalConfig:
-    parser = argparse.ArgumentParser(description="Evaluate a GearVLA server on LIBERO.")
+    parser = argparse.ArgumentParser(description="Evaluate a GEAR-VLA server on LIBERO.")
     parser.add_argument("--suite", choices=tuple(SUITE_MAX_STEPS), required=True)
     parser.add_argument("--trials-per-task", type=int, default=1)
     parser.add_argument("--task-id", type=int)

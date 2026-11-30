@@ -9,6 +9,12 @@ import websockets.sync.client
 from .serialization import Packer, unpackb
 
 
+_METADATA_ALIASES = {
+    "policy": {"iflybot_libero_eef_v1": "gear_vla_libero", "iflybot_vlm": "gear_vla_vlm"},
+    "checkpoint_format": {"iflybot-vla-target-v3": "gear-vla-policy-v3"},
+}
+
+
 class WebSocketClient:
     """Robot-side client with no model or training dependencies."""
 
@@ -50,7 +56,7 @@ class WebSocketClient:
         mismatches = {
             name: (self.server_metadata.get(name), value)
             for name, value in expected.items()
-            if not _metadata_equal(self.server_metadata.get(name), value)
+            if not _metadata_equal(self.server_metadata.get(name), value, name=name)
         }
         if mismatches:
             self.close()
@@ -86,9 +92,12 @@ class WebSocketClient:
         self._connection.close()
 
 
-def _metadata_equal(actual: Any, expected: Any) -> bool:
+def _metadata_equal(actual: Any, expected: Any, *, name: str = "") -> bool:
     """Compare msgpack metadata without numpy/tuple truth-value surprises."""
 
+    if name in _METADATA_ALIASES and isinstance(actual, str) and isinstance(expected, str):
+        aliases = _METADATA_ALIASES[name]
+        return aliases.get(actual, actual) == aliases.get(expected, expected)
     if isinstance(expected, Mapping):
         return isinstance(actual, Mapping) and all(
             key in actual and _metadata_equal(actual[key], value)

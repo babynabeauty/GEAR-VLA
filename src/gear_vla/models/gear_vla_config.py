@@ -10,8 +10,8 @@ from gear_vla.shared.paths import resolve_path
 
 from .action_tokenizer.latent_action_tokenizer import LatentActionTokenConfig
 
-IFLYBOT_STATE_PROJECTOR_NAMES = (
-    "sppro_fold_v7",
+GEAR_VLA_STATE_PROJECTOR_NAMES = (
+    "sppro",
     "genrobot",
     "robomind",
     "visuo",
@@ -25,6 +25,23 @@ IFLYBOT_STATE_PROJECTOR_NAMES = (
     "furniture_bench_dataset_converted_externally_to_rlds",
     "stanford_hydra_dataset_converted_externally_to_rlds",
 )
+
+# Public import used by pre-release recipes. Both banks have the same indices.
+IFLYBOT_STATE_PROJECTOR_NAMES = ("sppro_fold_v7", *GEAR_VLA_STATE_PROJECTOR_NAMES[1:])
+
+
+def canonical_projector_name(name: str, bank: tuple[str, ...]) -> str:
+    if name == "sppro_fold_v7" and name not in bank:
+        return "sppro"
+    return name
+
+
+def canonical_projector_bank(names: tuple[str, ...]) -> tuple[str, ...]:
+    # Custom banks may already have two independently trained branches with these names.
+    if "sppro" in names or "sppro_fold_v7" not in names:
+        return names
+    return tuple("sppro" if name == "sppro_fold_v7" else name for name in names)
+
 
 _ACTION_TOKEN_ADAPTER = "backbone.action_token_adapters"
 _GEOMETRY_CONNECTOR = "backbone.geometry_connector"
@@ -96,6 +113,11 @@ class GearVLAConfig:
     modality_dropout_both_probability: float = 0.2
     modality_dropout_keep_probability: float = 0.4
 
+    def __post_init__(self) -> None:
+        if self.architecture == "iflybot_vlm":
+            object.__setattr__(self, "architecture", "gear_vla_vlm")
+        object.__setattr__(self, "state_projector_names", canonical_projector_bank(self.state_projector_names))
+
     def get_trainable_module(
         self,
         parameter_name: str,
@@ -129,7 +151,7 @@ class GearVLAConfig:
         return None
 
     def validate(self) -> None:
-        if self.architecture not in {"debug", "iflybot_vlm"}:
+        if self.architecture not in {"debug", "gear_vla_vlm"}:
             raise ValueError(f"Unsupported GearVLA architecture: {self.architecture!r}.")
         for name in ("action_horizon", "action_dim", "state_dim"):
             if int(getattr(self, name)) <= 0:
@@ -137,14 +159,14 @@ class GearVLAConfig:
         self.execution.validate()
         self.objective.validate()
         self.latent_action_tokens.validate()
-        if self.architecture == "iflybot_vlm" and not self.base_model_path:
-            raise ValueError("iflybot_vlm requires base_model_path.")
+        if self.architecture == "gear_vla_vlm" and not self.base_model_path:
+            raise ValueError("gear_vla_vlm requires base_model_path.")
         if (
-            self.architecture == "iflybot_vlm"
+            self.architecture == "gear_vla_vlm"
             and self.enable_latent_action_tokens
             and self.latent_action_tokens.codec != "lapa_dual"
         ):
-            raise ValueError("iflybot_vlm requires the fixed lapa_dual token vocabulary.")
+            raise ValueError("gear_vla_vlm requires the fixed lapa_dual token vocabulary.")
         if self.execution.run_action_expert and self.objective.flow_matching_weight <= 0:
             raise ValueError("An enabled action expert requires a positive flow_matching_weight.")
         if self.objective.flow_matching_weight > 0 and not self.execution.run_action_expert:
@@ -167,11 +189,11 @@ class GearVLAConfig:
         if len(set(self.state_projector_names)) != len(self.state_projector_names):
             raise ValueError("state_projector_names must be unique.")
         if (
-            self.architecture == "iflybot_vlm"
+            self.architecture == "gear_vla_vlm"
             and self.state_projector_enabled
-            and self.state_projector_names != IFLYBOT_STATE_PROJECTOR_NAMES
+            and self.state_projector_names != GEAR_VLA_STATE_PROJECTOR_NAMES
         ):
-            raise ValueError("iflybot_vlm requires the fixed 13-branch state projector bank.")
+            raise ValueError("gear_vla_vlm requires the fixed 13-branch state projector bank.")
         invalid_projectors = [
             name for name in self.state_projector_names if re.fullmatch(r"[a-z][a-z0-9_]*", name) is None
         ]
@@ -209,7 +231,7 @@ class GearVLAConfig:
 
     def state_projector_index(self, name: str) -> int:
         try:
-            return self.state_projector_names.index(name)
+            return self.state_projector_names.index(canonical_projector_name(name, self.state_projector_names))
         except ValueError as exc:
             raise ValueError(
                 f"Unknown state projector {name!r}; configured names are {self.state_projector_names}."
@@ -246,7 +268,10 @@ def resolve_model_config(
 
 
 __all__ = [
+    "GEAR_VLA_STATE_PROJECTOR_NAMES",
     "IFLYBOT_STATE_PROJECTOR_NAMES",
+    "canonical_projector_bank",
+    "canonical_projector_name",
     "ExecutionPlan",
     "GearVLAConfig",
     "ObjectiveConfig",
