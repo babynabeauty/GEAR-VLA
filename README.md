@@ -61,11 +61,11 @@ For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, 
 
 ## Evaluation
 
-The overall score pools all rollouts across the five LIBERO suites. Giving each suite equal weight yields a mean success rate of **96%**.
+The overall score pools all rollouts across the five LIBERO suites. Giving each suite equal weight yields a mean success rate of **94.44%**.
 
 | Spatial | Object | Goal | Long | LIBERO-90 | Overall (all rollouts) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 10/10 | 10/10 | 10/10 | 8/10 | 90/90 | **128/130 (98.46%)** |
+| 10/10 | 10/10 | 10/10 | 8/10 | 83/90 | **121/130 (93.08%)** |
 
 [Evaluation details and run records](docs/libero_results.md)
 

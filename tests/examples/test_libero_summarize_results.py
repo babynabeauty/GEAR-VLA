@@ -133,17 +133,20 @@ def test_five_suites_report_pooled_and_equal_suite_rates(
         "libero_object": 10,
         "libero_goal": 10,
         "libero_10": 8,
-        "libero_90": 90,
+        "libero_90": 83,
     }
     _write_run(tmp_path, suite_summaries=suite_summaries, successes_by_suite=successes)
     result = summarize_results.summarize(tmp_path, 15)
     assert result == summarize_results.summarize(tmp_path, 15, require_libero_90=True)
     assert result["suites"]["libero_90"]["tasks"] == 90
+    assert result["suites"]["libero_90"]["success_rate"] == pytest.approx(83 / 90)
     assert result["total"]["suite_count"] == 5
     assert result["total"]["episodes"] == 130
-    assert result["total"]["successes"] == 128
-    assert result["total"]["success_rate"] == pytest.approx(128 / 130)
-    assert result["total"]["unweighted_suite_average"] == pytest.approx(0.96)
+    assert result["total"]["successes"] == 121
+    assert result["total"]["success_rate"] == pytest.approx(121 / 130)
+    assert result["total"]["unweighted_suite_average"] == pytest.approx(
+        (1 + 1 + 1 + 8 / 10 + 83 / 90) / 5
+    )
 
 
 def test_missing_or_partial_libero_90_cannot_complete_a_five_suite_run(tmp_path: Path) -> None:

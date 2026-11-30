@@ -8,10 +8,10 @@ GEAR-VLA's reported results cover five suites and 130 rollouts.
 | Object | `libero_object` | 10 / 10 | 100% |
 | Goal | `libero_goal` | 10 / 10 | 100% |
 | Long | `libero_10` | 8 / 10 | 80% |
-| LIBERO-90 | `libero_90` | 90 / 90 | 100% |
-| **Overall (all rollouts)** | | **128 / 130** | **98.46%** |
+| LIBERO-90 | `libero_90` | 83 / 90 | 92.22% |
+| **Overall (all rollouts)** | | **121 / 130** | **93.08%** |
 
-The pooled success rate is 128 ÷ 130. The **mean across suites is 96%**, calculated as (100% + 100% + 100% + 80% + 100%) ÷ 5. The table contains project-reported counts. The archived run below has its own task-level records.
+The pooled success rate is 121 ÷ 130. The **mean across suites is 94.44%**, calculated as (10/10 + 10/10 + 10/10 + 8/10 + 83/90) ÷ 5. The table contains project-reported counts. The archived run below has its own task-level records.
 
 ## Run the evaluator
 
