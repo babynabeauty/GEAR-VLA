@@ -23,7 +23,14 @@ from gear_vla.models.checkpoint import (
     build_checkpoint_header,
 )
 from gear_vla.models.gear_vla_config import GearVLAConfig
-from gear_vla.shared.assets import NORM_STATS_NAME, content_hash, file_sha256, save_norm_stats
+from gear_vla.shared.assets import (
+    LATEST_CHECKPOINT_NAME,
+    NORM_STATS_NAME,
+    checkpoint_stem,
+    content_hash,
+    file_sha256,
+    save_norm_stats,
+)
 
 if TYPE_CHECKING:
     from .config import WeightLoaderConfig
@@ -33,7 +40,6 @@ if TYPE_CHECKING:
 ACCELERATOR_STATE_DIR = "accelerator-state"
 TRAINER_STATE_NAME = "trainer_state.pt"
 TRACKER_STATE_NAME = "tracker_state.json"
-LATEST_CHECKPOINT_NAME = "latest-checkpoint.pt"
 TRAINING_STATE_FORMAT = "gear-vla-training-state-v3"
 _LEGACY_TRAINING_STATE_FORMAT = "gear-vla-training-state-v2"
 
@@ -307,7 +313,7 @@ class CheckpointManager:
             raise ValueError("Exact checkpoint resume requires the same backbone contents.")
 
     def _paths(self, global_step: int) -> _CheckpointPaths:
-        name = f"step-{global_step:06d}"
+        name = checkpoint_stem(global_step)
         root = self.output_dir / "checkpoints"
         return _CheckpointPaths(
             root=root,
@@ -540,7 +546,7 @@ def save_model_checkpoint(
     root = Path(checkpoint_dir)
     checkpoint_root = root / "checkpoints"
     checkpoint_root.mkdir(parents=True, exist_ok=True)
-    name = f"step-{step:06d}"
+    name = checkpoint_stem(step)
     target = checkpoint_root / f"{name}.pt"
     staging = checkpoint_root / f".{name}.tmp.pt"
     _check_step_available(target)

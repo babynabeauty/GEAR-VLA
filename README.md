@@ -37,8 +37,7 @@ For fine-tuning, also install `python -m pip install -e ".[rlds,distributed]"`. 
 Place the 9B backbone in `checkpoints/gear_vla_9b/`. For the evaluated LIBERO policy, place the weight file at `checkpoints/gear_vla_libero/model.pt` and its paired statistics at `checkpoints/gear_vla_libero/norm_stats.json`. Then start the server:
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero \
-  --checkpoint checkpoints/gear_vla_libero/model.pt
+python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero/model.pt
 ```
 
 The server listens on port 7000. To verify a deployment, send one observation from a second terminal or machine and inspect the returned action chunk. [Remote inference walkthrough](docs/remote_inference.md#send-one-observation)
@@ -60,10 +59,16 @@ policy = create_trained_policy(
 The `gear_vla_libero_finetune` preset starts from a full VLA checkpoint and fine-tunes the action expert, a state projector, and selected backbone modules. Prepare absolute-pose RLDS demonstrations, compute their normalization statistics, and supply the base policy and LAPA tokenizer before launching the eight-GPU recipe. [Step-by-step fine-tuning guide](examples/libero/README.md#fine-tune)
 
 ```bash
-STAGE2_GPUS=8 examples/libero/run_post_training.sh stage2 gear_vla_libero_finetune
+examples/libero/run_post_training.sh
 ```
 
-The run writes weights and normalization statistics under `runs/gear_vla_libero_finetune/`. [Serve your training checkpoint](docs/remote_inference.md#serve-your-training-checkpoint)
+To serve step 5000 with the statistics saved by this run, use the training directory.
+
+```bash
+python scripts/serve_policy.py --config gear_vla_libero_finetune --run-dir runs/gear_vla_libero_finetune --step 5000
+```
+
+Omit `--step 5000` to serve the latest saved checkpoint. [Deployment guide](docs/remote_inference.md#serve-your-training-checkpoint)
 
 For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, `gear_vla_libero_goal`, `gear_vla_libero_long`, or `gear_vla_libero_90`. The [preset guide](configs/README.md) lists their warm starts and objectives.
 

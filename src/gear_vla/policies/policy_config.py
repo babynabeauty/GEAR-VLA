@@ -112,7 +112,7 @@ def resolve_policy_checkpoint_path(
     resolved = requested or configured
     if resolved is None:
         raise ValueError(
-            "Policy checkpoint_path is required in the config or as --checkpoint."
+            "Policy checkpoint_path is required in the config or via --checkpoint or --run-dir."
         )
     if resolved.suffix.lower() != ".pt":
         raise ValueError(f"Policy checkpoint_path must point to a .pt file: {resolved}")

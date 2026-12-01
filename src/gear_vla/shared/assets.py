@@ -8,7 +8,12 @@ from typing import Any, Mapping
 import numpy as np
 
 
+LATEST_CHECKPOINT_NAME = "latest-checkpoint.pt"
 NORM_STATS_NAME = "norm_stats.json"
+
+
+def checkpoint_stem(step: int) -> str:
+    return f"step-{step:06d}"
 
 
 def _json_value(value: Any) -> Any:
@@ -86,7 +91,9 @@ def load_norm_stats(source: str | Path | Mapping[str, Any]) -> dict[str, Any]:
 
 
 __all__ = [
+    "LATEST_CHECKPOINT_NAME",
     "NORM_STATS_NAME",
+    "checkpoint_stem",
     "content_hash",
     "file_sha256",
     "load_norm_stats",

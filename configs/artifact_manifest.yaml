@@ -63,7 +63,7 @@ artifacts:
   training_normalization:
     path: artifacts/libero/norm_stats.json
     kind: file
-    required_for: [align, finetune, joint, suite, serve_finetune]
+    required_for: [align, finetune, joint, suite]
     description: Statistics for the reference LIBERO training transform.
     source_url: null
     sha256: null
@@ -71,8 +71,14 @@ artifacts:
     path: null
     kind: file
     required_for: [serve_finetune]
-    supplied_via: scripts/serve_policy.py --checkpoint
-    description: An explicit weight file from a compatible training run.
+    supplied_via: scripts/serve_policy.py --run-dir or --checkpoint
+    description: Latest or numbered weight file saved by a compatible training run.
+  finetuned_normalization:
+    path: null
+    kind: file
+    required_for: [serve_finetune]
+    supplied_via: scripts/serve_policy.py --run-dir or the policy YAML normalization_path
+    description: The norm_stats.json paired with the selected weights.
   libero_rlds:
     path: data/libero_abs_rlds
     kind: directory

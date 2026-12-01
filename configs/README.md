@@ -10,7 +10,7 @@ Pass a preset name or a YAML file to `scripts/train.py --config` and `scripts/se
 | [`gear_vla_libero_finetune`](policy/gear_vla_libero_finetune.yaml) | A policy produced by the supplied LIBERO training recipes | `artifacts/libero/norm_stats.json` matching the training data |
 | [`gear_vla_sppro`](policy/gear_vla_sppro.yaml) | SPPRO offline inference | `artifacts/sppro/norm_stats.json` |
 
-Select a weight file with `--checkpoint`. The evaluated preset preserves its original action-conditioning settings. For a new dataset, point the matching policy YAML at the statistics used during training.
+For a training run, `--run-dir` loads the latest checkpoint and the run's own `norm_stats.json`. Add `--step 5000` to select a particular save. For a standalone weight file, `--checkpoint` uses the normalization path in the policy preset. The evaluated preset preserves its original action-conditioning settings.
 
 ## Training
 

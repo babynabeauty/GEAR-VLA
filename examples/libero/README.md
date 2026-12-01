@@ -36,33 +36,26 @@ You can also pass an existing weight file directly to `--checkpoint`. Each weigh
 Start the server on the model machine:
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero \
-  --checkpoint checkpoints/gear_vla_libero/model.pt
+python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero/model.pt
 ```
 
-On the simulator machine, prepare the environment from a [LIBERO checkout](https://github.com/Lifelong-Robot-Learning/LIBERO). Set `POLICY_HOST` to the model machine's hostname for remote inference, or use the loopback address below when both processes share a machine.
+On the simulator machine, prepare the environment from a [LIBERO checkout](https://github.com/Lifelong-Robot-Learning/LIBERO) and run a two-step rollout. The client connects to the local server by default. For a remote server, add `--host` followed by the model machine's hostname.
 
 ```bash
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git ../LIBERO
 examples/libero/setup.sh ../LIBERO
-export POLICY_HOST=127.0.0.1
-examples/libero/run_evaluation.sh --host "$POLICY_HOST" --port 7000 \
-  --suite libero_spatial --task-id 0 --max-steps 2 --no-video \
-  --output-dir runs/libero_smoke
+examples/libero/run_evaluation.sh --suite libero_spatial --task-id 0 --max-steps 2 --no-video --output-dir runs/libero_smoke
 ```
 
 To reproduce an existing run, pass its LIBERO checkout to `setup.sh` and compare the recorded source fingerprint. Rerun setup after moving the checkout to regenerate the simulator's local asset paths.
 
-The two-step rollout checks the camera and control pipeline and writes `runs/libero_smoke/summary.json`. The following loop evaluates all five suites at full length and saves them in a separate directory.
+The two-step rollout checks the camera and control pipeline and writes `runs/libero_smoke/summary.json`. To evaluate all five suites at full length, keep the same server running and launch the five-suite evaluation on the simulator machine.
 
 ```bash
-for suite in libero_spatial libero_object libero_goal libero_10 libero_90; do
-  examples/libero/run_evaluation.sh \
-    --host "$POLICY_HOST" --port 7000 --suite "$suite" --seed 7 --trials-per-task 1 --no-video \
-    --output-dir "runs/libero_eval/$suite"
-done
-python examples/libero/summarize_results.py --run-root runs/libero_eval --require-libero-90 --execute-steps 15
+examples/libero/run_all_suites.sh
 ```
+
+This runs one rollout per task with seed 7 and writes the combined results to `runs/libero_eval/summary.json`. For a remote model server, pass its hostname as the first argument to `run_all_suites.sh`.
 
 The client reads the head and left-wrist cameras and the reached end-effector pose. The policy predicts 30 actions at 30 Hz, and the client executes 15 before replanning. The simulator uses absolute target poses.
 
@@ -115,20 +108,17 @@ If the source stores delta actions, convert them to absolute targets in the cont
 The reference data contains 5,616 demonstrations across the five suites. The recipe resamples 20 Hz trajectories to 30 Hz and predicts a one-second chunk. From the repository root, compute statistics with those same settings.
 
 ```bash
-python scripts/compute_norm_stats.py \
-  --source-root data/libero_abs_rlds --adapter libero \
-  --source-action-frequency-hz 20 --target-action-frequency-hz 30 \
-  --action-duration-seconds 1 --output artifacts/libero/norm_stats.json
+python scripts/compute_norm_stats.py --source-root data/libero_abs_rlds --adapter libero --source-action-frequency-hz 20 --output artifacts/libero/norm_stats.json
 ```
 
 The command prints `normalization_complete` and the artifact hash, and writes the JSON read by `data.norm_stats`. For a new dataset, copy the [training YAML](../../configs/stage2/gear_vla_libero_finetune.yaml) and set `data.source.path`, `data.source.subsets`, `data.norm_stats`, and `checkpoint_dir` for that run. To compute statistics just for Spatial, add `--subsets libero_spatial` and choose a separate output path.
 
 ### 3. Train and find the checkpoint
 
-Launch the general five-suite recipe. The same launcher accepts the path to your edited YAML in place of the preset name.
+Launch the general five-suite recipe on eight GPUs. To train with an edited YAML, pass `stage2` and its path to the same launcher.
 
 ```bash
-STAGE2_GPUS=8 examples/libero/run_post_training.sh stage2 gear_vla_libero_finetune
+examples/libero/run_post_training.sh
 ```
 
 The launcher checks the selected inputs before starting `torchrun`. With the default recipe the first periodic save is `runs/gear_vla_libero_finetune/checkpoints/step-005000.pt`. Its `.state/` directory holds the optimizer and resume state. The training run also writes `runs/gear_vla_libero_finetune/norm_stats.json`.
@@ -137,36 +127,32 @@ For a suite-specific run, supply the later full VLA warm start used by the suite
 
 ```bash
 export GEAR_VLA_WARM_START=checkpoints/libero_warm_start/model.pt
-STAGE2_GPUS=8 examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial
+examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial
 ```
 
 ## Use a training checkpoint
 
-On the training machine, the fine-tuning deployment preset reads `artifacts/libero/norm_stats.json`. If that is the file used to train the policy, serve a saved step directly.
+Serve step 5000 with the normalization statistics saved in its training run.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero_finetune \
-  --checkpoint runs/gear_vla_libero_finetune/checkpoints/step-005000.pt
+python scripts/serve_policy.py --config gear_vla_libero_finetune --run-dir runs/gear_vla_libero_finetune --step 5000
 ```
 
-To deploy on another host or use run-specific statistics, take the saved `.pt` and the run's `norm_stats.json` together. The [deployment guide](../../docs/remote_inference.md#serve-your-training-checkpoint) shows how to select them, check the server, and send the first request.
+Omit `--step 5000` to serve the latest saved checkpoint. When deploying on another host, copy the weight file and `norm_stats.json` with their relative paths intact. [Deployment layout and first client request](../../docs/remote_inference.md#serve-your-training-checkpoint)
 
 To resume training, use the immutable step file and keep its same-stem `.state/` directory next to it. Use the saved recipe, original world size, and optimizer layout.
 
 ```bash
-torchrun --standalone --nproc-per-node=8 scripts/train.py \
-  --config gear_vla_libero_finetune --resume-from runs/gear_vla_libero_finetune/checkpoints/step-005000.pt
+torchrun --standalone --nproc-per-node=8 scripts/train.py --config gear_vla_libero_finetune --resume-from runs/gear_vla_libero_finetune/checkpoints/step-005000.pt
 ```
 
-The `latest-checkpoint.pt` copy is convenient for inference. For old runs, the loader also accepts step files with their original epoch and loss suffixes.
+For older runs with epoch and loss suffixes in the weight filename, use `--checkpoint` with the original filename and a policy preset pointing to the matching statistics.
 
 ## Try training and inference on CPU
 
-These tests run from a fresh checkout with generated examples and a small model. The first fine-tunes for two steps, saves the policy, and loads it for inference. The second sends a request through a real WebSocket connection. Both work without downloading the 9B backbone or supplying policy weights.
+These tests use generated examples and a small model. They cover two steps of fine-tuning, saving and loading the policy, and a request through a real WebSocket connection.
 
 ```bash
 python -m pip install -e ".[dev]" -e ./packages/gear-vla-client
-python -m pytest -q \
-  tests/training/test_stage2_smoke.py::test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint \
-  tests/serving/test_websocket_roundtrip.py::test_websocket_server_and_lightweight_client_complete_one_request
+python -m pytest -q tests/training/test_stage2_smoke.py tests/serving/test_websocket_roundtrip.py
 ```

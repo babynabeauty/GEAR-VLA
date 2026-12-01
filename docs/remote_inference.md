@@ -6,7 +6,13 @@ On the model host, install the [model dependencies](../README.md#installation) a
 
 ## Serve your training checkpoint
 
-Use a saved step and the `norm_stats.json` from the **same training run**. If you move them to a model host, keep the layout below. The example uses the first periodic checkpoint of the [general fine-tuning recipe](../examples/libero/README.md#fine-tune). Substitute a different saved step as needed.
+Serve step 5000 of the [general fine-tuning recipe](../examples/libero/README.md#fine-tune) on the default port, 7000.
+
+```bash
+python scripts/serve_policy.py --config gear_vla_libero_finetune --run-dir runs/gear_vla_libero_finetune --step 5000
+```
+
+The server reads the weights and normalization statistics from the same training directory. To deploy on another host, copy these two files with their relative paths intact.
 
 ```text
 runs/gear_vla_libero_finetune/
@@ -14,47 +20,35 @@ runs/gear_vla_libero_finetune/
 └── norm_stats.json
 ```
 
-Create a serving YAML for this run. The command changes `normalization_path` in a copy of the fine-tuning policy preset, so the server reads the statistics beside the checkpoint directory.
-
-```bash
-run=runs/gear_vla_libero_finetune
-sed "s|^normalization_path:.*|normalization_path: $run/norm_stats.json|" \
-  configs/policy/gear_vla_libero_finetune.yaml > "$run/serve.yaml"
-
-python scripts/serve_policy.py --config "$run/serve.yaml" \
-  --checkpoint "$run/checkpoints/step-005000.pt" --host 0.0.0.0 --port 7000
-```
+Omit `--step 5000` to load `checkpoints/latest-checkpoint.pt` from that run.
 
 ## Serve the evaluated policy
 
 If you have the evaluated LIBERO weights, place `model.pt` and the matching `norm_stats.json` in `checkpoints/gear_vla_libero/`. The `gear_vla_libero` serving preset uses the action-conditioning settings for evaluation. The public model download supplies the backbone. The policy weights and their statistics are separate project artifacts. [Artifact manifest](../configs/artifact_manifest.yaml)
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero \
-  --checkpoint checkpoints/gear_vla_libero/model.pt --host 0.0.0.0 --port 7000
+python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero/model.pt
 ```
 
 ## Send one observation
 
-In a new terminal on the client machine, install the lightweight client. Set `POLICY_HOST` to the model machine's reachable hostname or IP address. Use `127.0.0.1` when the server is on the same machine. The health endpoint returns `OK` once the server is ready.
+In a second terminal, install the lightweight client and check that the server responds with `OK`. For a remote server, replace `127.0.0.1` in both examples with the model host's name or IP address.
 
 ```bash
 python -m pip install ./packages/gear-vla-client
-export POLICY_HOST=127.0.0.1
-curl -fsS "http://$POLICY_HOST:7000/healthz"
+curl -fsS http://127.0.0.1:7000/healthz
 ```
 
 Run this Python example in the same client environment. It makes one inference request with two black RGB frames and a valid identity rotation, then prints the checkpoint digest and action shape.
 
 ```python
-import os
 import numpy as np
 from gear_vla_client import WebSocketClient
 
 image = np.zeros((448, 448, 3), dtype=np.uint8)
 state = np.array([0.4, 0.0, 0.2, 1, 0, 0, 0, 1, 0, 1], dtype=np.float32)
 client = WebSocketClient(
-    host=os.environ["POLICY_HOST"], port=7000,
+    host="127.0.0.1", port=7000,
     expected_metadata={"policy": "gear_vla_libero"},
 )
 try:

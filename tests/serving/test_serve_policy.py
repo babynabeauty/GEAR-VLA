@@ -2,14 +2,18 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import sys
 from types import SimpleNamespace
 
 import pytest
 
 from gear_vla.models.gear_vla_config import GearVLAConfig
+from gear_vla.models.model import create_model
 from gear_vla.policies.libero_policy import LiberoPolicyConfig
 from gear_vla.policies.policy_config import PolicyConfig
-from gear_vla.shared.assets import content_hash
+from gear_vla.shared.assets import content_hash, file_sha256
+from gear_vla.training.checkpoints import save_model_checkpoint
+from scripts import serve_policy
 from scripts.serve_policy import _normalization_artifact_hash, _server_metadata
 
 
@@ -121,3 +125,61 @@ def test_server_metadata_rejects_a_model_without_checkpoint_contract(
 
     with pytest.raises(TypeError, match="checkpoint contract"):
         _server_metadata(config, SimpleNamespace(model=SimpleNamespace()))
+
+
+def test_serve_training_run_uses_saved_statistics_and_selected_weights(
+    tmp_path, monkeypatch, capsys
+):
+    (tmp_path / "pyproject.toml").touch()
+    config_path = tmp_path / "policy.yaml"
+    config_path.write_text(
+        "model: {architecture: debug}\nrobot: {kind: libero}\nnormalization_path: preset.json\n",
+        encoding="utf-8",
+    )
+    preset_path = tmp_path / "preset.json"
+    preset_hash = _write_canonical_norm(preset_path)
+    stats = json.loads(preset_path.read_text(encoding="utf-8"))["statistics"]
+    stats["proprio"]["q01"][0] = -2.0
+    run = tmp_path / "training run"
+    model = create_model(GearVLAConfig(architecture="debug"))
+    for step in (5000, 6000):
+        save_model_checkpoint(
+            checkpoint_dir=run, step=step, model=model, model_config=model.config, norm_stats=stats
+        )
+
+    servers = []
+    monkeypatch.setattr(
+        serve_policy.WebSocketPolicyServer, "serve_forever", lambda server: servers.append(server)
+    )
+    argv = ["serve_policy.py", "--config", str(config_path), "--run-dir", str(run)]
+    for args, filename, step in (
+        ([], "latest-checkpoint.pt", 6000),
+        (["--step", "5000"], "step-005000.pt", 5000),
+    ):
+        monkeypatch.setattr(sys, "argv", argv + args)
+        serve_policy.main()
+        server = servers[-1]
+        assert server.metadata["checkpoint_step"] == step
+        assert server.metadata["checkpoint_sha256"] == file_sha256(run / "checkpoints" / filename)
+        assert server.metadata["norm_artifact_hash"] == content_hash(stats)
+        assert server.policy.inputs.norm_stats == server.policy.outputs.norm_stats == stats
+
+    monkeypatch.setattr(sys, "argv", argv + ["--step", "4000"])
+    with pytest.raises(SystemExit) as missing_step:
+        serve_policy.main()
+    assert missing_step.value.code == 2
+    assert "step-004000.pt" in capsys.readouterr().err
+
+    (run / "norm_stats.json").unlink()
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit) as missing_stats:
+        serve_policy.main()
+    assert missing_stats.value.code == 2
+    assert "norm_stats.json" in capsys.readouterr().err
+
+    checkpoint = run / "checkpoints" / "step-005000.pt"
+    monkeypatch.setattr(
+        sys, "argv", ["serve_policy.py", "--config", str(config_path), "--checkpoint", str(checkpoint)]
+    )
+    serve_policy.main()
+    assert servers[-1].metadata["norm_artifact_hash"] == preset_hash
