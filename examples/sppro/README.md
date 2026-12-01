@@ -6,31 +6,24 @@ Write recordings as RLDS/TFDS, then use an SPPRO-schema
 each episode and constructs canonical targets online.
 
 ```bash
-python scripts/compute_norm_stats.py \
-  --source-root data/sppro_rlds \
-  --output artifacts/sppro/norm_stats.json \
-  --adapter my_robot \
-  --adapter-module gear_vla.examples.minimal_rlds_adapter \
-  --source-action-frequency-hz 30
+python scripts/compute_norm_stats.py --config examples/sppro/data_config.yaml
 ```
 
 The same converter transforms reached EEF trajectories into 30-step
 anchored-relative rmat6d actions, pads missing arm slots, and produces explicit
 state/action masks during statistics and training.
 
-No SPPRO training YAML is bundled until its real RLDS schema adapter is
-available. Offline inference uses the same `SPPROInputs` and `SPPROOutputs`
-transforms as training and serving:
+The [sample data configuration](data_config.yaml) expects a 30 Hz export under
+`data/sppro_rlds/` that follows the example adapter's schema. For a different
+recording schema, configure its adapter before computing statistics. To run
+offline inference, use the weights and statistics from the same policy run.
 
 ```bash
-python examples/sppro/run_policy.py \
-  --config gear_vla_sppro \
-  --checkpoint checkpoints/gear_vla_sppro/model.pt \
-  --observation observation.npz
+python examples/sppro/run_policy.py --checkpoint checkpoints/gear_vla_sppro/model.pt --observation observation.npz
 ```
 
-The policy YAML must set `normalization_path` to a matching explicit
-normalization JSON. The selected `.pt` file contains the versioned
+The default `gear_vla_sppro` preset reads `artifacts/sppro/norm_stats.json`.
+Use `--config` to select another policy YAML. The selected `.pt` file contains the versioned
 behavior contract and the `vlm`, `action_head`, and `state_projector` model
 sections only.
 Training exact resume selects the model `.pt` and requires its same-name

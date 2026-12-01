@@ -10,5 +10,10 @@ export MUJOCO_GL="${MUJOCO_GL:-osmesa}"
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD="${TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD:-1}"
 export PYTHONPATH="${ROOT_DIR}/.venv/libero-source:${ROOT_DIR}/packages/gear-vla-client/src${PYTHONPATH:+:${PYTHONPATH}}"
 
+if [[ ${1:-} == smoke ]]; then
+  shift
+  set -- --suite libero_spatial --task-id 0 --max-steps 2 --no-video --output-dir runs/libero_smoke "$@"
+fi
+
 exec "${RUNTIME_DIR}/bin/python" \
   "${ROOT_DIR}/examples/libero/evaluate.py" "$@"

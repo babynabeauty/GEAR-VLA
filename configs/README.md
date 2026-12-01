@@ -18,14 +18,14 @@ For a training run, `--run-dir` loads the latest checkpoint and the run's own `n
 | --- | --- | --- |
 | [`gear_vla_libero_align`](stage1/gear_vla_libero_align.yaml) | Optional state-projector alignment | Base VLA |
 | [`gear_vla_libero_finetune`](stage2/gear_vla_libero_finetune.yaml) | Multi-suite fine-tuning with text, latent-action, and flow losses | Base VLA |
-| [`gear_vla_libero_joint`](stage2/gear_vla_libero_joint.yaml) | Multi-suite latent-action and flow training | `GEAR_VLA_WARM_START` |
-| [`gear_vla_libero_90`](stage2/gear_vla_libero_90.yaml) | Flow matching on LIBERO-90 | `GEAR_VLA_WARM_START` |
-| [`gear_vla_libero_spatial`](stage2/gear_vla_libero_spatial.yaml) | Flow matching on Spatial | `GEAR_VLA_WARM_START` |
-| [`gear_vla_libero_object`](stage2/gear_vla_libero_object.yaml) | Flow matching on Object | `GEAR_VLA_WARM_START` |
-| [`gear_vla_libero_goal`](stage2/gear_vla_libero_goal.yaml) | Flow matching on Goal | `GEAR_VLA_WARM_START` |
-| [`gear_vla_libero_long`](stage2/gear_vla_libero_long.yaml) | Flow matching on Long (`libero_10` in LIBERO) | `GEAR_VLA_WARM_START` |
+| [`gear_vla_libero_joint`](stage2/gear_vla_libero_joint.yaml) | Multi-suite latent-action and flow training | Suite warm start |
+| [`gear_vla_libero_90`](stage2/gear_vla_libero_90.yaml) | Flow matching on LIBERO-90 | Suite warm start |
+| [`gear_vla_libero_spatial`](stage2/gear_vla_libero_spatial.yaml) | Flow matching on Spatial | Suite warm start |
+| [`gear_vla_libero_object`](stage2/gear_vla_libero_object.yaml) | Flow matching on Object | Suite warm start |
+| [`gear_vla_libero_goal`](stage2/gear_vla_libero_goal.yaml) | Flow matching on Goal | Suite warm start |
+| [`gear_vla_libero_long`](stage2/gear_vla_libero_long.yaml) | Flow matching on Long (`libero_10` in LIBERO) | Suite warm start |
 
-The base VLA is a full warm-start checkpoint at `checkpoints/gear_vla_base/model.pt`. The joint and suite recipes use a later pretrained VLA snapshot. Set `GEAR_VLA_WARM_START` to that file. The public 9B model provides the backbone for both. The [artifact manifest](artifact_manifest.yaml) records their roles and the public backbone revision.
+The base VLA is a full warm-start checkpoint at `checkpoints/gear_vla_base/model.pt`. The joint and suite recipes load their later pretrained VLA snapshot from `checkpoints/libero_warm_start/model.pt`. To use a different location, set `GEAR_VLA_WARM_START`. The public 9B model provides the backbone for both. [Artifact manifest](artifact_manifest.yaml)
 
 All LIBERO training presets use `data/libero_abs_rlds/`, `artifacts/libero/norm_stats.json`, and the LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt`. The per-suite presets apply wrist or state dropout with probability 0.4 each. The data subsets, losses, and dropout probabilities are specified in each YAML.
 

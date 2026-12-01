@@ -14,7 +14,7 @@ from gear_vla.policies.policy_factory import create_trained_policy
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run one offline SPPRO inference.")
-    parser.add_argument("--config", required=True, help="Policy preset name or YAML file.")
+    parser.add_argument("--config", default="gear_vla_sppro", help="Policy preset name or YAML file.")
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--observation", type=Path, required=True)
     args = parser.parse_args()

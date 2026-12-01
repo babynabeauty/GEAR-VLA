@@ -32,40 +32,14 @@ python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints
 
 ## Send one observation
 
-In a second terminal, install the lightweight client and check that the server responds with `OK`. For a remote server, replace `127.0.0.1` in both examples with the model host's name or IP address.
+In a second terminal, install the lightweight client and send a test observation.
 
 ```bash
 python -m pip install ./packages/gear-vla-client
-curl -fsS http://127.0.0.1:7000/healthz
+python examples/libero/client.py
 ```
 
-Run this Python example in the same client environment. It makes one inference request with two black RGB frames and a valid identity rotation, then prints the checkpoint digest and action shape.
-
-```python
-import numpy as np
-from gear_vla_client import WebSocketClient
-
-image = np.zeros((448, 448, 3), dtype=np.uint8)
-state = np.array([0.4, 0.0, 0.2, 1, 0, 0, 0, 1, 0, 1], dtype=np.float32)
-client = WebSocketClient(
-    host="127.0.0.1", port=7000,
-    expected_metadata={"policy": "gear_vla_libero"},
-)
-try:
-    reply = client.infer({
-        "images": {"cam_head": image, "cam_left": image},
-        "state": state,
-        "prompt": "pick up the mug",
-        "request_format": "libero_eef_site_rmat6d_v1",
-        "state_reference": "osc_grip_site",
-        "active_arm": "left",
-        "state_valid_mask": [True, False],
-    })
-    print(client.server_metadata["checkpoint_sha256"])
-    print(reply["actions"].shape, reply["action_reference"])
-finally:
-    client.close()
-```
+The client sends two black RGB frames and a valid end-effector pose, then prints the server's checkpoint SHA-256 and the returned action shape. For a remote server, add `--host` followed by its hostname or IP address. The default port is 7000. [Example client](../examples/libero/client.py)
 
 With either supplied preset, the second line reads `(15, 7) absolute_target_pose`. The model predicts 30 steps at 30 Hz. The server returns the first 15. Each row contains target XYZ, a rotation vector, and a gripper command. For a real observation, replace the two frames with external and wrist RGB images. The ten state values are the reached controller-site XYZ, the first two rotation-matrix columns in column order, and gripper openness in `[0, 1]`.
 

@@ -31,7 +31,8 @@ artifacts:
     source_url: null
     sha256: null
   suite_warm_start:
-    path: ${GEAR_VLA_WARM_START}
+    path: checkpoints/libero_warm_start/model.pt
+    override_env: GEAR_VLA_WARM_START
     kind: file
     required_for: [joint, suite]
     description: Full VLA warm start for joint and suite-specific training.

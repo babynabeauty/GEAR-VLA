@@ -18,23 +18,14 @@ The framework owns TFDS discovery, stable episode/step ordinals, temporal
 resampling, canonical 20D actions, masks, sharding, normalization, distributed
 DataLoader iteration and record construction.
 
-Compute normalization statistics for a 20 Hz custom RLDS dataset:
+Place a 20 Hz custom RLDS export in `data/my_robot_rlds/` and compute its normalization statistics with the supplied data configuration.
 
 ```bash
-python scripts/compute_norm_stats.py \
-  --source-root data/my_robot_rlds \
-  --output artifacts/my_robot_norm.json \
-  --adapter my_robot \
-  --adapter-module gear_vla.examples.minimal_rlds_adapter \
-  --source-action-frequency-hz 20 \
-  --target-action-frequency-hz 30 \
-  --action-duration-seconds 1
+python scripts/compute_norm_stats.py --config examples/canonical_eef/data_config.yaml
 ```
 
-Use the matching `data_config.yaml` block in both training stages. The module
-is imported before adapter lookup, so normalization and training use the same
-decoder. Keep the source and target clocks, duration, subsets and adapter schema
-identical between the statistics command and training config.
+Use the same `data` section in both training stages. It sets the decoder, clocks,
+subsets, and output path for normalization. [Example data configuration](data_config.yaml)
 
 This example reuses the existing `sppro` policy transform. The supplied
 `data_config.yaml` selects the existing `sppro` projector branch because

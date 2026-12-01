@@ -16,11 +16,12 @@
 | 历史评测使用的策略权重 | `checkpoints/gear_vla_libero/model.pt` |
 | 与该策略配套的归一化统计 | `checkpoints/gear_vla_libero/norm_stats.json` |
 
-安装依赖并按[下载示例](../examples/libero/README.md#prepare-the-model)获取骨干。已有策略权重可直接将原文件路径传给 `--checkpoint`。
+安装依赖并下载骨干。准备好表中的策略权重和统计后，运行最后一行启动服务。已有策略权重可直接将原文件路径传给 `--checkpoint`。
 
 ```bash
 python -m pip install -e .
 python -m pip install -r requirements/vggt.txt
+python scripts/download_backbone.py
 python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero/model.pt
 ```
 
@@ -32,7 +33,7 @@ python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git ../LIBERO
 examples/libero/setup.sh ../LIBERO
 curl -fsS http://127.0.0.1:7000/healthz
-examples/libero/run_evaluation.sh --suite libero_spatial --task-id 0 --max-steps 2 --no-video --output-dir runs/libero_smoke
+examples/libero/run_evaluation.sh smoke
 ```
 
 健康检查返回 `OK`。两步 rollout 会写出 `runs/libero_smoke/summary.json`，可用来检查相机、连接和动作接口。要评测全部五套任务，保持同一策略服务运行，在模拟器机器上执行下面的命令。
@@ -57,14 +58,15 @@ examples/libero/run_all_suites.sh
 
 ```bash
 python -m pip install -e ".[rlds,distributed]"
-python scripts/compute_norm_stats.py --source-root data/libero_abs_rlds --adapter libero --source-action-frequency-hz 20 --output artifacts/libero/norm_stats.json
+python scripts/compute_norm_stats.py --config gear_vla_libero_finetune
 examples/libero/run_post_training.sh
 ```
 
-专项配方另用一份预训练策略。以下以 Spatial 为例，假设该文件放在 `checkpoints/libero_warm_start/model.pt`。
+统计命令和训练读取同一份配方。自定义数据集时，将 `--config` 换成自己的训练 YAML，并在其中设置数据目录、任务子集和 `data.norm_stats` 输出文件。仓库的五份专项配方各训练一套任务，按 `data.norm_stats_subsets` 共用五套数据计算的参考统计。
+
+专项配方另用一份预训练策略。把它放在 `checkpoints/libero_warm_start/model.pt` 后即可训练 Spatial。已有文件在其他位置时，可以用 `GEAR_VLA_WARM_START` 指定路径。
 
 ```bash
-export GEAR_VLA_WARM_START=checkpoints/libero_warm_start/model.pt
 examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial
 ```
 
@@ -80,14 +82,21 @@ python scripts/serve_policy.py --config gear_vla_libero_finetune --run-dir runs/
 
 服务从训练目录读取 `checkpoints/step-005000.pt` 和配套的 `norm_stats.json`，默认监听 7000 端口。换机器时，把这两个文件按原目录结构一起复制过去。省略 `--step 5000` 会加载训练器保存的 `checkpoints/latest-checkpoint.pt`。
 
-在客户端可先发送一次观测，打印服务实际加载的权重 SHA-256 和动作形状。默认配置下，返回值为 `(15, 7) absolute_target_pose`。15 行对应下一次规划前的控制步，每行包含 XYZ、旋转向量和夹爪指令。[可直接运行的 Python 客户端示例](remote_inference.md#send-one-observation)
+在第二个终端安装轻量客户端后，发送一次测试观测。
+
+```bash
+python -m pip install ./packages/gear-vla-client
+python examples/libero/client.py
+```
+
+客户端会打印服务实际加载的权重 SHA-256 和 `(15, 7) absolute_target_pose`。15 行对应下一次规划前的控制步，每行包含 XYZ、旋转向量和夹爪指令。跨机器连接时，在命令后加 `--host` 和模型服务器地址。[客户端示例源码](../examples/libero/client.py)
 
 ## 恢复训练
 
 继续原训练时，保留与权重配套的 `step-005000.state/` 目录，使用原来的优化器、并行布局和配方。
 
 ```bash
-torchrun --standalone --nproc-per-node=8 scripts/train.py --config gear_vla_libero_finetune --resume-from runs/gear_vla_libero_finetune/checkpoints/step-005000.pt
+examples/libero/run_post_training.sh --resume-step 5000
 ```
 
 [已评测模型的训练记录](libero_historical_run.json)保留了原始权重名、训练步数和运行环境，供核对实验来源。

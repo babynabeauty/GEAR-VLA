@@ -391,6 +391,20 @@ def _validate_normalization_artifact(
             )
 
 
+def parse_data_source_and_robot(
+    data: Mapping[str, Any], *, root: Path
+) -> tuple[RldsSourceConfig, RobotPolicyConfig]:
+    """Read the data selection and robot timebase shared by training and normalization."""
+    source = dict(data["source"])
+    source["path"] = resolve_path(source["path"], root=root)
+    for name in ("adapter_modules", "subsets"):
+        if source.get(name) is not None:
+            source[name] = tuple(source[name])
+    source_config = RldsSourceConfig(**source)
+    load_rlds_adapter_modules(source_config.adapter_modules)
+    return source_config, parse_robot_config(data["robot"])
+
+
 def get_config(path: str | Path) -> TrainConfig:
     config_path = resolve_recipe(path, groups=("stage1", "stage2"))
     payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -417,20 +431,15 @@ def get_config(path: str | Path) -> TrainConfig:
     values["model"] = resolve_model_config(values["model"], root=root)
 
     data = dict(values["data"])
-    source = dict(data["source"])
-    source["path"] = resolve_path(source["path"], root=root)
-    for name in ("adapter_modules", "subsets"):
-        if source.get(name) is not None:
-            source[name] = tuple(source[name])
-    data["source"] = RldsSourceConfig(**source)
+    # Training consumes the saved statistics. Their sampling subsets apply only when generating them.
+    data.pop("norm_stats_subsets", None)
+    data["source"], data["robot"] = parse_data_source_and_robot(data, root=root)
     data["loader"] = DataLoaderConfig(**dict(data.get("loader", {})))
     if data.get("latent_action_tokenizer_path") is not None:
         data["latent_action_tokenizer_path"] = resolve_path(
             data["latent_action_tokenizer_path"],
             root=root,
         )
-    load_rlds_adapter_modules(data["source"].adapter_modules)
-    data["robot"] = parse_robot_config(data["robot"])
     norm_stats = data["norm_stats"]
     if isinstance(norm_stats, (str, Path)):
         norm_path = resolve_path(norm_stats, root=root)
@@ -583,6 +592,7 @@ __all__ = [
     "TrainableModulesConfig",
     "WeightLoaderConfig",
     "get_config",
+    "parse_data_source_and_robot",
     "validate_config",
     "validate_tracking_config",
 ]

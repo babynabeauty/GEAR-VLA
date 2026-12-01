@@ -28,6 +28,7 @@ from gear_vla.training.config import (
 )
 from gear_vla.training.data_loader import create_data_loader
 from gear_vla.training.trainer import create_trainer
+from scripts import train as train_script
 
 
 def _norm_stats(action_horizon: int) -> dict:
@@ -207,12 +208,14 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
         torch.save(payload, legacy_path)
         shutil.copytree(checkpoint_state_dir(resume_path), checkpoint_state_dir(legacy_path))
         resume_path = legacy_path
+    monkeypatch.setattr(train_script, "get_config", lambda _: config)
+    resume_args = ["--resume-from", str(resume_path)] if legacy_resume else ["--resume-step", "2"]
     resumed_config = replace(
-        config,
+        train_script.load_train_config(["--config", "debug_stage2", *resume_args]),
         checkpoint_dir=tmp_path / "stage2-resumed",
         num_train_steps=3,
-        resume_from_checkpoint=resume_path,
     )
+    assert resumed_config.resume_from_checkpoint == resume_path
     resumed_loader = create_data_loader(resumed_config)
     resumed_model = create_model(resumed_config.model)
     resumed_trainer = create_trainer(

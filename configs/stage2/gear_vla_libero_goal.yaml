@@ -83,6 +83,7 @@ data:
     action_horizon: 30
     model_action_frequency_hz: 30.0
     action_duration_seconds: 1.0
+  norm_stats_subsets: [libero_spatial, libero_object, libero_goal, libero_10, libero_90]
   norm_stats: artifacts/libero/norm_stats.json
 weight_loader:
   kind: vla_checkpoint

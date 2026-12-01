@@ -1,0 +1,8 @@
+data:
+  source:
+    path: data/sppro_rlds
+    adapter: my_robot
+    adapter_modules: [gear_vla.examples.minimal_rlds_adapter]
+    action_frequency_hz: 30
+  robot: {kind: sppro, state_projector_name: sppro, state_projector_input_dim: 34, action_horizon: 30}
+  norm_stats: artifacts/sppro/norm_stats.json

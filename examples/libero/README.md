@@ -6,17 +6,10 @@ Run a GEAR-VLA policy in the LIBERO simulator, or fine-tune a policy on absolute
 
 ## Prepare the model
 
-Install the [inference dependencies](../../README.md#installation). Download the public 9B backbone using the revision recorded in the [artifact manifest](../../configs/artifact_manifest.yaml):
+Install the [inference dependencies](../../README.md#installation), then download the public 9B backbone to `checkpoints/gear_vla_9b/`. The script uses the revision pinned in the [artifact manifest](../../configs/artifact_manifest.yaml).
 
-```python
-from huggingface_hub import snapshot_download
-
-snapshot_download(
-    repo_id="yuanzhang/GEAR-VLA",
-    revision="fef3809caab42dd736515354b355495459768763",
-    local_dir="checkpoints/gear_vla_9b",
-    ignore_patterns=["images/*"],
-)
+```bash
+python scripts/download_backbone.py
 ```
 
 The action expert and robot-state projector are supplied in a separate policy checkpoint. To use the policy from the [archived four-suite run](../../docs/libero_results.md#archived-four-suite-run), place its weight file and the normalization JSON from the same run here:
@@ -44,7 +37,7 @@ On the simulator machine, prepare the environment from a [LIBERO checkout](https
 ```bash
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git ../LIBERO
 examples/libero/setup.sh ../LIBERO
-examples/libero/run_evaluation.sh --suite libero_spatial --task-id 0 --max-steps 2 --no-video --output-dir runs/libero_smoke
+examples/libero/run_evaluation.sh smoke
 ```
 
 To reproduce an existing run, pass its LIBERO checkout to `setup.sh` and compare the recorded source fingerprint. Rerun setup after moving the checkout to regenerate the simulator's local asset paths.
@@ -108,10 +101,12 @@ If the source stores delta actions, convert them to absolute targets in the cont
 The reference data contains 5,616 demonstrations across the five suites. The recipe resamples 20 Hz trajectories to 30 Hz and predicts a one-second chunk. From the repository root, compute statistics with those same settings.
 
 ```bash
-python scripts/compute_norm_stats.py --source-root data/libero_abs_rlds --adapter libero --source-action-frequency-hz 20 --output artifacts/libero/norm_stats.json
+python scripts/compute_norm_stats.py --config gear_vla_libero_finetune
 ```
 
-The command prints `normalization_complete` and the artifact hash, and writes the JSON read by `data.norm_stats`. For a new dataset, copy the [training YAML](../../configs/stage2/gear_vla_libero_finetune.yaml) and set `data.source.path`, `data.source.subsets`, `data.norm_stats`, and `checkpoint_dir` for that run. To compute statistics just for Spatial, add `--subsets libero_spatial` and choose a separate output path.
+The command reads the data directory, suites, and action frequencies from the training recipe. It writes `data.norm_stats` and prints `normalization_complete` with the artifact hash. For a new dataset, copy the [general training YAML](../../configs/stage2/gear_vla_libero_finetune.yaml), set `data.source.path`, `data.source.subsets`, `data.norm_stats`, and `checkpoint_dir`, then pass that YAML to both commands.
+
+The supplied single-suite recipes train on one suite but compute their shared reference statistics across all five. They specify this selection in `data.norm_stats_subsets`. For statistics from a custom subset, use that subset and a separate output path in your recipe.
 
 ### 3. Train and find the checkpoint
 
@@ -123,10 +118,9 @@ examples/libero/run_post_training.sh
 
 The launcher checks the selected inputs before starting `torchrun`. With the default recipe the first periodic save is `runs/gear_vla_libero_finetune/checkpoints/step-005000.pt`. Its `.state/` directory holds the optimizer and resume state. The training run also writes `runs/gear_vla_libero_finetune/norm_stats.json`.
 
-For a suite-specific run, supply the later full VLA warm start used by the suite presets. The example assumes you placed that file at `checkpoints/libero_warm_start/model.pt`. [All five presets and their objectives](../../configs/README.md#training)
+For a suite-specific run, place the later full VLA warm start at `checkpoints/libero_warm_start/model.pt`. Set `GEAR_VLA_WARM_START` only if you keep it elsewhere. [All five presets and their objectives](../../configs/README.md#training)
 
 ```bash
-export GEAR_VLA_WARM_START=checkpoints/libero_warm_start/model.pt
 examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial
 ```
 
@@ -143,7 +137,7 @@ Omit `--step 5000` to serve the latest saved checkpoint. When deploying on anoth
 To resume training, use the immutable step file and keep its same-stem `.state/` directory next to it. Use the saved recipe, original world size, and optimizer layout.
 
 ```bash
-torchrun --standalone --nproc-per-node=8 scripts/train.py --config gear_vla_libero_finetune --resume-from runs/gear_vla_libero_finetune/checkpoints/step-005000.pt
+examples/libero/run_post_training.sh --resume-step 5000
 ```
 
 For older runs with epoch and loss suffixes in the weight filename, use `--checkpoint` with the original filename and a policy preset pointing to the matching statistics.

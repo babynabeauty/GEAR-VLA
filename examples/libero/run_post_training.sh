@@ -2,7 +2,12 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PHASE="${1:-stage2}"
+PHASE=stage2
+usage="Usage: examples/libero/run_post_training.sh [stage1|stage2] [preset or YAML] [--resume-step STEP | --resume-from FILE]"
+if (( $# )) && [[ $1 != -* ]]; then
+  PHASE=$1
+  shift
+fi
 GEAR_VLA_PYTHON="${GEAR_VLA_PYTHON:-python}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
 export TF_NUM_INTRAOP_THREADS="${TF_NUM_INTRAOP_THREADS:-1}"
@@ -21,23 +26,30 @@ case "$PHASE" in
     processes="${STAGE2_GPUS:-8}"
     ;;
   *)
-    echo "Usage: examples/libero/run_post_training.sh [stage1|stage2|all] [preset or YAML]" >&2
+    echo "$usage" >&2
     exit 2
     ;;
 esac
 
-preset="${2:-$preset}"
+if (( $# )) && [[ $1 != -* ]]; then
+  preset=$1
+  shift
+fi
+for arg in "$@"; do
+  if [[ $arg == --help || $arg == -h ]]; then
+    echo "$usage"
+    exit 0
+  fi
+done
 cd "$ROOT_DIR"
-"$GEAR_VLA_PYTHON" - "$preset" <<'PY'
+"$GEAR_VLA_PYTHON" - --config "$preset" "$@" <<'PY'
 from pathlib import Path
-import sys
+from scripts.train import load_train_config
 
-from gear_vla.training.config import get_config
-
-config = get_config(sys.argv[1])
+config = load_train_config()
 for path in (
     config.model.base_model_path,
-    config.weight_loader.path,
+    config.weight_loader.path if config.resume_from_checkpoint is None else None,
     config.data.source.path,
     config.data.latent_action_tokenizer_path,
 ):
@@ -46,4 +58,4 @@ for path in (
 PY
 
 exec "$GEAR_VLA_PYTHON" -m torch.distributed.run --standalone \
-  --nproc-per-node="$processes" scripts/train.py --config "$preset"
+  --nproc-per-node="$processes" scripts/train.py --config "$preset" "$@"

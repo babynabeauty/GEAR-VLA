@@ -20,19 +20,18 @@ _LEGACY_ARTIFACTS = {
 }
 
 
-def resolve_path(value: str | Path, *, root: Path) -> Path:
+def resolve_path(value: str | Path, *, root: Path, allow_legacy: bool = True) -> Path:
     """Resolve a config path relative to ``root`` after environment expansion.
 
-    Release recipes can use values such as ``${GEAR_VLA_WARM_START}``
-    for artifacts that cannot be distributed with the source repository. An
-    unset variable fails at config load time with a useful error instead of
-    producing a path containing a literal ``$``.
+    Set allow_legacy=False when choosing a destination for a new artifact.
     """
 
     raw = str(value)
     if raw == "${GEAR_VLA_WARM_START}" and "GEAR_VLA_WARM_START" not in os.environ:
         if "GEAR_VLA_PRETRAINED_270K" in os.environ:
             raw = "${GEAR_VLA_PRETRAINED_270K}"
+        else:
+            raw = "checkpoints/libero_warm_start/model.pt"
     for match in _UNEXPANDED_VARIABLE.finditer(raw):
         variable = match.group(0)[1:].removeprefix("{").removesuffix("}")
         if os.environ.get(variable) == "":
@@ -51,7 +50,7 @@ def resolve_path(value: str | Path, *, root: Path) -> Path:
         return path
     target = root / path
     previous = _LEGACY_ARTIFACTS.get(path.as_posix())
-    if previous and not target.exists() and (root / previous).exists():
+    if allow_legacy and previous and not target.exists() and (root / previous).exists():
         return root / previous
     return target
 

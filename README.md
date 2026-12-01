@@ -56,9 +56,10 @@ policy = create_trained_policy(
 
 ## Fine-tune on LIBERO
 
-The `gear_vla_libero_finetune` preset starts from a full VLA checkpoint and fine-tunes the action expert, a state projector, and selected backbone modules. Prepare absolute-pose RLDS demonstrations, compute their normalization statistics, and supply the base policy and LAPA tokenizer before launching the eight-GPU recipe. [Step-by-step fine-tuning guide](examples/libero/README.md#fine-tune)
+The `gear_vla_libero_finetune` preset starts from a full VLA checkpoint and fine-tunes the action expert, a state projector, and selected backbone modules. Prepare absolute-pose RLDS demonstrations, the base policy, and the LAPA tokenizer. Then compute the statistics and launch the eight-GPU recipe. [Step-by-step fine-tuning guide](examples/libero/README.md#fine-tune)
 
 ```bash
+python scripts/compute_norm_stats.py --config gear_vla_libero_finetune
 examples/libero/run_post_training.sh
 ```
 
