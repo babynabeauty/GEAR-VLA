@@ -3,6 +3,9 @@
 gear-vla-client contains the robot-side transport and execution runtime. It
 has no Torch or training dependency.
 
+To connect to a LIBERO model server, install the client, check server health,
+and send one observation. [Remote inference walkthrough](../../docs/remote_inference.md#send-one-observation)
+
 Install with `pip install ./packages/gear-vla-client`. NumPy, SciPy, msgpack,
 and websockets are installed automatically. For LIBERO image preprocessing,
 use `pip install './packages/gear-vla-client[libero]'` to include TensorFlow;
@@ -34,12 +37,8 @@ result = runtime.run_episode()
 policy.close()
 ~~~
 
-Environment adapters implement:
-
-~~~python
-reset() -> EnvironmentState
-step(action) -> EnvironmentState
-~~~
+An environment adapter implements `reset()` and `step(action)`. Both methods
+return an `EnvironmentState`. [Environment protocol](src/gear_vla_client/runtime/environment.py)
 
 EnvironmentState carries the next observation, termination and truncation
 flags, optional success, and adapter-specific info. Runtime observers receive

@@ -6,6 +6,8 @@
 
 GEAR-VLA combines a vision-language backbone with multi-view 3D features and a flow-matching action expert. This repository provides PyTorch code for policy fine-tuning, serving, and evaluation on LIBERO.
 
+[Fine-tune on LIBERO demonstrations](examples/libero/README.md#fine-tune) · [Deploy a LIBERO policy](docs/remote_inference.md) · [中文微调与部署指南](docs/libero_tutorial_zh.md)
+
 ![GEAR-VLA connects the 2D and 3D vision encoders to the language model and the action expert.](https://huggingface.co/yuanzhang/GEAR-VLA/resolve/fef3809caab42dd736515354b355495459768763/images/gear-vla-overview.png)
 
 ## Models
@@ -19,9 +21,11 @@ The LIBERO policy uses two camera views and an end-effector state to predict a o
 
 ## Installation
 
-From the repository root, install the full-model inference dependencies in a Python 3.10 or 3.11 environment:
+Clone the repository and install the model dependencies in a Python 3.10 or 3.11 environment.
 
 ```bash
+git clone https://github.com/babynabeauty/GEAR-VLA.git
+cd GEAR-VLA
 python -m pip install -e .
 python -m pip install -r requirements/vggt.txt
 ```
@@ -37,6 +41,8 @@ python scripts/serve_policy.py --config gear_vla_libero \
   --checkpoint checkpoints/gear_vla_libero/model.pt
 ```
 
+The server listens on port 7000. To verify a deployment, send one observation from a second terminal or machine and inspect the returned action chunk. [Remote inference walkthrough](docs/remote_inference.md#send-one-observation)
+
 To load the same policy in Python:
 
 ```python
@@ -51,13 +57,15 @@ policy = create_trained_policy(
 
 ## Fine-tune on LIBERO
 
-The `gear_vla_libero_finetune` training preset fine-tunes the action expert, a state projector, and selected backbone modules. With the [training artifacts](configs/README.md) in place, launch the supplied eight-GPU configuration:
+The `gear_vla_libero_finetune` preset starts from a full VLA checkpoint and fine-tunes the action expert, a state projector, and selected backbone modules. Prepare absolute-pose RLDS demonstrations, compute their normalization statistics, and supply the base policy and LAPA tokenizer before launching the eight-GPU recipe. [Step-by-step fine-tuning guide](examples/libero/README.md#fine-tune)
 
 ```bash
-torchrun --standalone --nproc-per-node=8 scripts/train.py --config gear_vla_libero_finetune
+STAGE2_GPUS=8 examples/libero/run_post_training.sh stage2 gear_vla_libero_finetune
 ```
 
-For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, `gear_vla_libero_goal`, `gear_vla_libero_long`, or `gear_vla_libero_90`. The [preset guide](configs/README.md) lists their warm starts and objectives. See the [LIBERO walkthrough](examples/libero/README.md) or the [中文指南](docs/libero_tutorial_zh.md) for checkpointing, serving a newly trained policy, and evaluation.
+The run writes weights and normalization statistics under `runs/gear_vla_libero_finetune/`. [Serve your training checkpoint](docs/remote_inference.md#serve-your-training-checkpoint)
+
+For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, `gear_vla_libero_goal`, `gear_vla_libero_long`, or `gear_vla_libero_90`. The [preset guide](configs/README.md) lists their warm starts and objectives.
 
 ## Evaluation
 
