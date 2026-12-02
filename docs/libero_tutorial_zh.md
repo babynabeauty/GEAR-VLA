@@ -52,6 +52,12 @@ examples/libero/run_all_suites.sh
 
 通用配方使用 CUDA、bfloat16 和 DeepSpeed ZeRO-1。将 GEAR-VLA Base 放在 `checkpoints/gear_vla_base/model.safetensors`，将生成潜在动作训练目标所需的 LAPA tokenizer 放在 `artifacts/lapa/tokenizer.ckpt`。[训练输入清单](../configs/artifact_manifest.yaml)
 
+在 [Hugging Face 文件列表](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main) 看到 `gear_vla_base/` 后，从代码仓库根目录运行下面这条命令即可下载 Base 权重和配置。
+
+```bash
+hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/config.json --local-dir checkpoints
+```
+
 将示范数据放在 `data/libero_abs_rlds/`。每套任务应有 TFDS 的 `train` 划分、`dataset_info.json` 和 TFRecord 分片。每步包含外部和腕部两幅 RGB 图像、8 维实测状态、7 维绝对位姿指令，以及本步或本回合的语言指令。使用增量动作记录时，应先按控制器坐标系转换成绝对目标。[字段定义与目录示例](../examples/libero/README.md#1-prepare-the-training-inputs)
 
 安装训练依赖，用同一批示范计算归一化统计，再启动微调。

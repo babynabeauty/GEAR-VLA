@@ -85,6 +85,12 @@ python -m pip install -e ".[rlds,distributed]"
 
 The [artifact manifest](../../configs/artifact_manifest.yaml) lists the Base weight checksum and the inputs for each workflow.
 
+The Base release uses the `gear_vla_base/` directory in the [Hugging Face repository](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main). Once the files appear there, download the weights and configuration from your GEAR-VLA checkout.
+
+```bash
+hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/config.json --local-dir checkpoints
+```
+
 The general preset selects `libero_spatial`, `libero_object`, `libero_goal`, `libero_10`, and `libero_90`. Each suite name must appear as a directory component above its `dataset_info.json` and TFRecord shards, for example `data/libero_abs_rlds/libero_spatial/1.0.0/`. The project's public [vision-language dataset](https://huggingface.co/datasets/yuanzhang/GEAR-VLA-Dataset) contains question-answering and grounding samples. The policy trainer reads the following fields from robot demonstrations.
 
 | RLDS field | Meaning used by the LIBERO adapter |

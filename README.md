@@ -14,7 +14,7 @@ GEAR-VLA combines a vision-language backbone with multi-view 3D features and a f
 
 | Model | Use | Weights |
 | --- | --- | --- |
-| GEAR-VLA Base | Pretrained vision-language-action policy for fine-tuning | [Checkpoint details](configs/artifact_manifest.yaml) |
+| GEAR-VLA Base | Pretrained vision-language-action policy for fine-tuning | `gear_vla_base/` · [Hugging Face file list](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main) |
 | GEAR-VLA-LIBERO | Fine-tuned policy for inference on all five LIBERO suites | Evaluated weights and paired statistics pending release |
 
 The LIBERO policy uses two camera views and an end-effector state to predict a one-second action chunk at 30 Hz. The simulator client executes the first 15 actions before requesting a new prediction. See the [LIBERO example](examples/libero/README.md) for artifact paths and the observation format.

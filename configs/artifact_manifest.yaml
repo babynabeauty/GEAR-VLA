@@ -29,7 +29,8 @@ artifacts:
     required_for: [align, finetune, joint, suite]
     description: GEAR-VLA Base, the pretrained policy for fine-tuning.
     training_step: 270000
-    source_url: null
+    source_url: https://huggingface.co/yuanzhang/GEAR-VLA
+    path_in_repo: gear_vla_base/model.safetensors
     sha256: 5a92b028678e45ba06121a579f9a03473ea37999c67ac3b04710e7e24a0506e5
   lapa_dual:
     path: artifacts/lapa/tokenizer.ckpt
