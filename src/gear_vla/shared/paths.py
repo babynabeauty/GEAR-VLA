@@ -9,6 +9,30 @@ from pathlib import Path
 
 _UNEXPANDED_VARIABLE = re.compile(r"\$(?:\{[^}]+\}|[A-Za-z_][A-Za-z0-9_]*)")
 
+WEIGHT_FILES = ("model.safetensors.index.json", "model.safetensors", "model.pt")
+
+
+def _directory_weights(directory: Path) -> Path:
+    for name in WEIGHT_FILES:
+        if (directory / name).is_file():
+            return directory / name
+    return directory / WEIGHT_FILES[0]
+
+
+def checkpoint_file(value: str | Path) -> Path:
+    """Select the weights in a release folder, preserving Hub snapshot symlinks."""
+    path = Path(value).expanduser()
+    if path.is_dir():
+        weights = _directory_weights(path)
+        if weights.is_file():
+            path = weights
+    return path.parent.resolve() / path.name
+
+
+def is_weight_path(value: str | Path) -> bool:
+    path = checkpoint_file(value)
+    return not path.is_dir() and path.name.endswith((".pt", ".safetensors", ".safetensors.index.json"))
+
 
 _LEGACY_ARTIFACTS = {
     "checkpoints/gear_vla_9b": "checkpoints/iflybot_vlm_vggt",
@@ -31,7 +55,9 @@ def resolve_path(value: str | Path, *, root: Path, allow_legacy: bool = True) ->
         if "GEAR_VLA_PRETRAINED_270K" in os.environ:
             raw = "${GEAR_VLA_PRETRAINED_270K}"
         else:
-            raw = "checkpoints/libero_warm_start/model.pt"
+            public = _directory_weights(root / "checkpoints/libero-warm-start")
+            previous = _directory_weights(root / "checkpoints/libero_warm_start")
+            return previous if allow_legacy and not public.exists() and previous.is_file() else public
     for match in _UNEXPANDED_VARIABLE.finditer(raw):
         variable = match.group(0)[1:].removeprefix("{").removesuffix("}")
         if os.environ.get(variable) == "":
@@ -55,4 +81,4 @@ def resolve_path(value: str | Path, *, root: Path, allow_legacy: bool = True) ->
     return target
 
 
-__all__ = ["resolve_path"]
+__all__ = ["checkpoint_file", "is_weight_path", "resolve_path"]

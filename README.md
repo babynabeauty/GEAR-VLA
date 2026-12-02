@@ -15,7 +15,8 @@ GEAR-VLA combines a vision-language backbone with multi-view 3D features and a f
 | Model | Use | Weights |
 | --- | --- | --- |
 | GEAR-VLA-9B | Embodied vision-language inference and backbone initialization | [Download on Hugging Face](https://huggingface.co/yuanzhang/GEAR-VLA) |
-| GEAR-VLA-LIBERO | Continuous-control policy for LIBERO manipulation tasks | Supply the evaluated policy weights and their matching normalization statistics locally. A public download is available for the backbone only. |
+| LIBERO training warm start | Initialization for joint training and all five suite-specific recipes | Step 270000, 13 BF16 Safetensors shards. [Artifact manifest](configs/artifact_manifest.yaml) |
+| GEAR-VLA-LIBERO | Policy used for the five-suite evaluation | Supply the final policy and its matching `norm_stats.json`. |
 
 The LIBERO policy uses two camera views and an end-effector state to predict a one-second action chunk at 30 Hz. The simulator client executes the first 15 actions before requesting a new prediction. See the [LIBERO example](examples/libero/README.md) for artifact paths and the observation format.
 
@@ -34,10 +35,10 @@ For fine-tuning, also install `python -m pip install -e ".[rlds,distributed]"`. 
 
 ## Run a policy
 
-Place the 9B backbone in `checkpoints/gear_vla_9b/`. For the evaluated LIBERO policy, place the weight file at `checkpoints/gear_vla_libero/model.pt` and its paired statistics at `checkpoints/gear_vla_libero/norm_stats.json`. Then start the server:
+Place the backbone in `checkpoints/gear_vla_9b/`. Put the evaluated policy and its matching `norm_stats.json` in `checkpoints/gear_vla_libero/`. For sharded Safetensors, keep `model.safetensors.index.json` and all shards together. The same command also accepts a directory containing `model.safetensors` or `model.pt`.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero/model.pt
+python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero
 ```
 
 The server listens on port 7000. To verify a deployment, send one observation from a second terminal or machine and inspect the returned action chunk. [Remote inference walkthrough](docs/remote_inference.md#send-one-observation)
@@ -50,7 +51,7 @@ from gear_vla.policies.policy_factory import create_trained_policy
 
 policy = create_trained_policy(
     config=get_policy_config("gear_vla_libero"),
-    checkpoint_path="checkpoints/gear_vla_libero/model.pt",
+    checkpoint_path="checkpoints/gear_vla_libero",
 )
 ```
 

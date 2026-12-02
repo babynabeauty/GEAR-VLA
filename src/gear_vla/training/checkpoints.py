@@ -515,6 +515,7 @@ class CheckpointManager:
             checkpoint_model.checkpoint_contract = dict(checkpoint.contract)
             checkpoint_model.checkpoint_path = checkpoint.path
             checkpoint_model.checkpoint_step = checkpoint.step
+            checkpoint_model.checkpoint_sha256 = checkpoint.sha256
             runtime.wait_for_everyone()
         else:
             checkpoint.load_into(checkpoint_model)

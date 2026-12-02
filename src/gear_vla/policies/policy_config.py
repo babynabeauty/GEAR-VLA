@@ -8,7 +8,7 @@ from typing import Any
 import yaml
 
 from gear_vla.models.gear_vla_config import GearVLAConfig, resolve_model_config
-from gear_vla.shared.paths import resolve_path
+from gear_vla.shared.paths import checkpoint_file, is_weight_path, resolve_path
 from gear_vla.shared.recipes import recipe_root, resolve_recipe
 
 from .robot_adapters import RobotPolicyConfig, parse_robot_config
@@ -47,11 +47,8 @@ class PolicyConfig:
             raise ValueError(
                 "PolicyConfig normalization_path must point to an explicit JSON file."
             )
-        if (
-            self.checkpoint_path
-            and Path(self.checkpoint_path).suffix.lower() != ".pt"
-        ):
-            raise ValueError("PolicyConfig checkpoint_path must point to a .pt file.")
+        if self.checkpoint_path and not is_weight_path(self.checkpoint_path):
+            raise ValueError("PolicyConfig checkpoint_path must point to a .pt file or Safetensors weights.")
 
     @classmethod
     def from_mapping(cls, payload: Mapping[str, Any]) -> PolicyConfig:
@@ -82,7 +79,9 @@ def get_policy_config(path: str | Path) -> PolicyConfig:
     ):
         if not payload.get(field_name):
             continue
-        payload[field_name] = str(resolve_path(payload[field_name], root=root).resolve())
+        path = resolve_path(payload[field_name], root=root)
+        resolved = checkpoint_file(path) if field_name == "checkpoint_path" else path.resolve()
+        payload[field_name] = str(resolved)
     config = PolicyConfig(**payload)
     config.validate()
     return config
@@ -96,12 +95,12 @@ def resolve_policy_checkpoint_path(
 
     config.validate()
     configured = (
-        Path(config.checkpoint_path).expanduser().resolve()
+        checkpoint_file(config.checkpoint_path)
         if config.checkpoint_path
         else None
     )
     requested = (
-        Path(checkpoint_path).expanduser().resolve()
+        checkpoint_file(checkpoint_path)
         if checkpoint_path is not None
         else None
     )
@@ -114,8 +113,8 @@ def resolve_policy_checkpoint_path(
         raise ValueError(
             "Policy checkpoint_path is required in the config or via --checkpoint or --run-dir."
         )
-    if resolved.suffix.lower() != ".pt":
-        raise ValueError(f"Policy checkpoint_path must point to a .pt file: {resolved}")
+    if not is_weight_path(resolved):
+        raise ValueError(f"Policy checkpoint_path must point to a .pt file or Safetensors weights: {resolved}")
     return resolved
 
 

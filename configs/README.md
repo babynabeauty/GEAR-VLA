@@ -25,7 +25,7 @@ For a training run, `--run-dir` loads the latest checkpoint and the run's own `n
 | [`gear_vla_libero_goal`](stage2/gear_vla_libero_goal.yaml) | Flow matching on Goal | Suite warm start |
 | [`gear_vla_libero_long`](stage2/gear_vla_libero_long.yaml) | Flow matching on Long (`libero_10` in LIBERO) | Suite warm start |
 
-The base VLA is a full warm-start checkpoint at `checkpoints/gear_vla_base/model.pt`. The joint and suite recipes load their later pretrained VLA snapshot from `checkpoints/libero_warm_start/model.pt`. To use a different location, set `GEAR_VLA_WARM_START`. The public 9B model provides the backbone for both. [Artifact manifest](artifact_manifest.yaml)
+The base VLA at `checkpoints/gear_vla_base/model.pt` initializes alignment and general fine-tuning. Joint training and the five suite-specific recipes use the step-270000 policy. Place its Safetensors index and all 13 shards in `checkpoints/libero-warm-start/`. To use another directory or an existing `.pt` checkpoint, set `GEAR_VLA_WARM_START` to its path. [Artifact manifest](artifact_manifest.yaml)
 
 All LIBERO training presets use `data/libero_abs_rlds/`, `artifacts/libero/norm_stats.json`, and the LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt`. The per-suite presets apply wrist or state dropout with probability 0.4 each. The data subsets, losses, and dropout probabilities are specified in each YAML.
 

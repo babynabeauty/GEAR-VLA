@@ -29,6 +29,7 @@ class GearVLAModel(nn.Module, ABC):
         self.checkpoint_contract: Mapping[str, Any] | None = None
         self.checkpoint_path: Path | None = None
         self.checkpoint_step: int | None = None
+        self.checkpoint_sha256: str | None = None
 
     @abstractmethod
     def compute_loss(

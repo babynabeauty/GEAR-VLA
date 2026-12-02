@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
+import hashlib
+import json
+from pathlib import Path, PureWindowsPath
 import re
 from typing import Any, Mapping, Protocol
 
 import torch
+from safetensors import safe_open
+
+from gear_vla.shared.assets import content_hash, file_sha256
+from gear_vla.shared.paths import checkpoint_file, is_weight_path
 
 from .gear_vla_config import GearVLAConfig
 
@@ -18,7 +24,7 @@ VLA_CHECKPOINT_VERSION = 3
 VLA_CHECKPOINT_SEMANTICS = "weight_only_warm_start"
 
 _MODEL_SECTIONS = frozenset({"vlm", "action_head", "state_projector"})
-_STEP_PATTERN = re.compile(r"step-(\d+)(?:-epoch-\d+-loss=.*)?\.pt")
+_STEP_PATTERN = re.compile(r"step-(\d+)(?:-epoch-\d+-loss=.*)?\.(?:pt|safetensors(?:\.index\.json)?)")
 
 
 class CheckpointModel(Protocol):
@@ -26,6 +32,7 @@ class CheckpointModel(Protocol):
     checkpoint_contract: Mapping[str, Any] | None
     checkpoint_path: Path | None
     checkpoint_step: int | None
+    checkpoint_sha256: str | None
 
     def get_checkpoint_weights(
         self,
@@ -118,11 +125,83 @@ def _check_sections(
     return sections
 
 
+def _safe_contract(metadata: Mapping[str, Any]) -> dict[str, Any]:
+    contract = metadata.get("gear_vla_contract")
+    if isinstance(contract, str):
+        contract = json.loads(contract)
+    if not isinstance(contract, dict):
+        raise ValueError(
+            "Missing GEAR-VLA checkpoint contract. For a sharded policy, "
+            "open its directory or model.safetensors.index.json."
+        )
+    validate_checkpoint_header(contract)
+    return contract
+
+
+def _read_safe_weights(path: Path) -> VlaCheckpoint:
+    sections: dict[str, dict[str, torch.Tensor]] = {name: {} for name in _MODEL_SECTIONS}
+
+    def read_tensors(reader: safe_open) -> None:
+        for key in reader.keys():
+            section, _, name = key.partition(".")
+            if section not in sections or not name:
+                raise ValueError(f"Invalid GEAR-VLA tensor name: {key!r}.")
+            sections[section][name] = reader.get_tensor(key)
+
+    if path.suffix == ".safetensors":
+        with safe_open(path, framework="pt", device="cpu") as reader:
+            contract = _safe_contract(reader.metadata() or {})
+            read_tensors(reader)
+        return VlaCheckpoint(path, contract, sections)
+
+    raw_index = path.read_bytes()
+    index = json.loads(raw_index)
+    if not isinstance(index, dict) or not isinstance(index.get("metadata"), dict):
+        raise ValueError("Expected a Safetensors index with checkpoint metadata.")
+    metadata = index["metadata"]
+    contract = _safe_contract(metadata)
+    weight_map = index.get("weight_map")
+    if not isinstance(weight_map, dict) or not weight_map:
+        raise ValueError("Safetensors index requires a nonempty weight_map.")
+    shard_keys: dict[str, set[str]] = {}
+    for key, shard in weight_map.items():
+        if (
+            not isinstance(shard, str)
+            or PureWindowsPath(shard).name != shard
+            or ":" in shard
+            or not shard.endswith(".safetensors")
+        ):
+            raise ValueError(f"Invalid local Safetensors shard filename: {shard!r}.")
+        shard_keys.setdefault(shard, set()).add(key)
+
+    declared = metadata.get("shard_sha256")
+    if declared is not None and (
+        not isinstance(declared, dict) or declared.keys() != shard_keys.keys()
+    ):
+        raise ValueError("Safetensors shard_sha256 must cover every indexed shard.")
+    actual = {}
+    for name, keys in sorted(shard_keys.items()):
+        shard_path = path.with_name(name)
+        actual[name] = file_sha256(shard_path).removeprefix("sha256:")
+        if declared is not None and actual[name] != declared[name]:
+            raise ValueError(f"SHA-256 mismatch for Safetensors shard {name}.")
+        with safe_open(shard_path, framework="pt", device="cpu") as reader:
+            if set(reader.keys()) != keys:
+                raise ValueError(f"Tensor names in {name} differ from the Safetensors index.")
+            read_tensors(reader)
+    index_hash = "sha256:" + hashlib.sha256(raw_index).hexdigest()
+    identity = index_hash
+    if declared is None:
+        identity = content_hash({"index": index_hash, "shards": actual})
+    return VlaCheckpoint(path, contract, sections, sha256=identity)
+
+
 @dataclass(frozen=True)
 class VlaCheckpoint:
     path: Path
     contract: Mapping[str, Any]
     model_state: Mapping[str, Mapping[str, torch.Tensor]]
+    sha256: str | None = None
 
     @property
     def step(self) -> int | None:
@@ -137,11 +216,13 @@ class VlaCheckpoint:
 
     @classmethod
     def open(cls, path: str | Path) -> "VlaCheckpoint":
-        checkpoint_path = Path(path).expanduser().resolve()
-        if checkpoint_path.suffix != ".pt":
-            raise ValueError(f"VLA checkpoints must be .pt files: {checkpoint_path}")
+        checkpoint_path = checkpoint_file(path)
+        if not is_weight_path(checkpoint_path):
+            raise ValueError(f"Expected a .pt file, Safetensors file or shard index: {checkpoint_path}")
         if not checkpoint_path.is_file():
             raise FileNotFoundError(f"VLA checkpoint does not exist: {checkpoint_path}")
+        if checkpoint_path.suffix != ".pt":
+            return _read_safe_weights(checkpoint_path)
 
         payload = torch.load(
             checkpoint_path,
@@ -194,6 +275,7 @@ class VlaCheckpoint:
         model.checkpoint_contract = dict(self.contract)
         model.checkpoint_path = self.path
         model.checkpoint_step = self.step
+        model.checkpoint_sha256 = self.sha256
 
 
 __all__ = [

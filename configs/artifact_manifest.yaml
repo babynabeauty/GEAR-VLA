@@ -31,14 +31,15 @@ artifacts:
     source_url: null
     sha256: null
   suite_warm_start:
-    path: checkpoints/libero_warm_start/model.pt
+    path: checkpoints/libero-warm-start/model.safetensors.index.json
     override_env: GEAR_VLA_WARM_START
     kind: file
     required_for: [joint, suite]
-    description: Full VLA warm start for joint and suite-specific training.
+    description: Safetensors index for the full VLA warm start used in joint and suite-specific training.
     training_step: 270000
+    shards: 13
     source_url: null
-    sha256: null
+    sha256: eb57a692660ad1a3f7eb4c1b93ac36df6110e2c2985a647de6fa38b00211b1f7
   lapa_dual:
     path: artifacts/lapa/tokenizer.ckpt
     kind: file
@@ -47,11 +48,11 @@ artifacts:
     source_url: null
     sha256: null
   gear_vla_libero:
-    path: checkpoints/gear_vla_libero/model.pt
-    kind: file
+    path: checkpoints/gear_vla_libero
+    kind: directory
     required_for: [evaluate]
-    description: Evaluated LIBERO policy. Supply this file or its original name with --checkpoint.
-    training_step: 61439
+    description: Final LIBERO policy for evaluation. Supply its directory or an explicit weight file with --checkpoint.
+    archived_four_suite_step: 61439
     source_url: null
     sha256: null
   policy_normalization:

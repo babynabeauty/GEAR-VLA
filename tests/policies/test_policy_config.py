@@ -106,9 +106,16 @@ def test_existing_assets_and_warm_start_remain_addressable(tmp_path, monkeypatch
 
     monkeypatch.delenv("GEAR_VLA_WARM_START", raising=False)
     monkeypatch.delenv("GEAR_VLA_PRETRAINED_270K", raising=False)
-    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == (
-        tmp_path / "checkpoints/libero_warm_start/model.pt"
-    )
+    warm = tmp_path / "checkpoints/libero-warm-start"
+    index = warm / "model.safetensors.index.json"
+    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == index
+    legacy = tmp_path / "checkpoints/libero_warm_start/model.pt"
+    legacy.parent.mkdir(parents=True)
+    legacy.touch()
+    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == legacy
+    warm.mkdir()
+    index.touch()
+    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == index
     monkeypatch.setenv("GEAR_VLA_PRETRAINED_270K", str(tmp_path / "old.pt"))
     assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == tmp_path / "old.pt"
     monkeypatch.setenv("GEAR_VLA_WARM_START", str(tmp_path / "new.pt"))

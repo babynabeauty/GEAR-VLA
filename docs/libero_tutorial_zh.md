@@ -8,21 +8,21 @@
 
 ## 准备模型
 
-[GEAR-VLA-9B](https://huggingface.co/yuanzhang/GEAR-VLA) 提供视觉语言骨干。连续控制还需要含动作专家和状态投影器的策略权重，以及同一次训练保存的归一化统计。公开下载的模型目前是 9B 骨干。
+GEAR-VLA-9B 提供视觉语言骨干。部署还需要最终策略权重和同一次训练保存的归一化统计。策略包含视觉语言骨干、动作专家和状态投影器。[下载 9B 骨干](https://huggingface.co/yuanzhang/GEAR-VLA)
 
 | 用途 | 位置 |
 | --- | --- |
 | 9B 骨干和 tokenizer | `checkpoints/gear_vla_9b/` |
-| 历史评测使用的策略权重 | `checkpoints/gear_vla_libero/model.pt` |
+| 最终评测策略的权重目录 | `checkpoints/gear_vla_libero/` |
 | 与该策略配套的归一化统计 | `checkpoints/gear_vla_libero/norm_stats.json` |
 
-安装依赖并下载骨干。准备好表中的策略权重和统计后，运行最后一行启动服务。已有策略权重可直接将原文件路径传给 `--checkpoint`。
+安装依赖并下载骨干。将最终策略的 `model.safetensors.index.json`、全部分片和配套统计放进权重目录，运行最后一行启动服务。单文件权重 `model.safetensors` 或 `model.pt` 也可以使用同一条命令。
 
 ```bash
 python -m pip install -e .
 python -m pip install -r requirements/vggt.txt
 python scripts/download_backbone.py
-python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero/model.pt
+python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero
 ```
 
 ## 运行评测
@@ -64,7 +64,7 @@ examples/libero/run_post_training.sh
 
 统计命令和训练读取同一份配方。自定义数据集时，将 `--config` 换成自己的训练 YAML，并在其中设置数据目录、任务子集和 `data.norm_stats` 输出文件。仓库的五份专项配方各训练一套任务，按 `data.norm_stats_subsets` 共用五套数据计算的参考统计。
 
-专项配方另用一份预训练策略。把它放在 `checkpoints/libero_warm_start/model.pt` 后即可训练 Spatial。已有文件在其他位置时，可以用 `GEAR_VLA_WARM_START` 指定路径。
+联合训练和五个单套配方均从第 270000 步的策略初始化。把 `model.safetensors.index.json` 和 13 个分片放进 `checkpoints/libero-warm-start/`，就可以用下面的命令训练 Spatial。权重放在其他位置时，可用 `GEAR_VLA_WARM_START` 指定目录或原有的 `.pt` 文件。
 
 ```bash
 examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial

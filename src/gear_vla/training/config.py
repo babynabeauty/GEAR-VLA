@@ -17,7 +17,7 @@ from gear_vla.models.gear_vla_config import GearVLAConfig, canonical_projector_n
 from gear_vla.policies.policy_config import parse_robot_config
 from gear_vla.policies.robot_adapters import RobotPolicyConfig, get_robot_adapter
 from gear_vla.shared.assets import load_norm_stats
-from gear_vla.shared.paths import resolve_path
+from gear_vla.shared.paths import is_weight_path, resolve_path
 from gear_vla.shared.recipes import recipe_root, resolve_recipe
 
 
@@ -160,9 +160,9 @@ class WeightLoaderConfig:
         if (
             self.kind == "vla_checkpoint"
             and self.path is not None
-            and self.path.suffix != ".pt"
+            and not is_weight_path(self.path)
         ):
-            raise ValueError("A VLA checkpoint weight loader requires a .pt file.")
+            raise ValueError("A VLA checkpoint weight loader requires a .pt file or Safetensors weights.")
 
 
 @dataclass(frozen=True)

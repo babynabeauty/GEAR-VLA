@@ -117,8 +117,8 @@ def test_release_filename_and_legacy_weights(tmp_path: Path) -> None:
         save_model_checkpoint(**options)
 
 
-def test_checkpoint_loader_requires_a_pt_file(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="must be .pt"):
+def test_checkpoint_loader_rejects_an_empty_directory(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="Safetensors file or shard index"):
         VlaCheckpoint.open(tmp_path)
 
 

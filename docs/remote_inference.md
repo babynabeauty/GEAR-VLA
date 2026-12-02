@@ -24,10 +24,10 @@ Omit `--step 5000` to load `checkpoints/latest-checkpoint.pt` from that run.
 
 ## Serve the evaluated policy
 
-If you have the evaluated LIBERO weights, place `model.pt` and the matching `norm_stats.json` in `checkpoints/gear_vla_libero/`. The `gear_vla_libero` serving preset uses the action-conditioning settings for evaluation. The public model download supplies the backbone. The policy weights and their statistics are separate project artifacts. [Artifact manifest](../configs/artifact_manifest.yaml)
+Place the final policy and its matching `norm_stats.json` in `checkpoints/gear_vla_libero/`. For sharded Safetensors, copy `model.safetensors.index.json` and every shard into that directory. The serving command also recognizes `model.safetensors` and legacy `model.pt`. The `gear_vla_libero` preset selects the evaluation action-conditioning settings. [Artifact manifest](../configs/artifact_manifest.yaml)
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero/model.pt
+python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero
 ```
 
 ## Send one observation

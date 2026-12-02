@@ -22,14 +22,14 @@ checkpoints/
     └── norm_stats.json
 ```
 
-You can also pass an existing weight file directly to `--checkpoint`. Each weight file contains the `vlm`, `action_head`, and `state_projector` sections. The preset specifies the path to the paired normalization JSON.
+The example above shows the archived `.pt` layout. For Safetensors, place `model.safetensors` or the index and all shards in the same policy directory. Pass that directory to `--checkpoint`. The preset reads the paired normalization JSON.
 
 ## Run the evaluation
 
 Start the server on the model machine:
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero/model.pt
+python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero
 ```
 
 On the simulator machine, prepare the environment from a [LIBERO checkout](https://github.com/Lifelong-Robot-Learning/LIBERO) and run a two-step rollout. The client connects to the local server by default. For a remote server, add `--host` followed by the model machine's hostname.
@@ -83,7 +83,7 @@ python -m pip install -e ".[rlds,distributed]"
 | Absolute-pose RLDS demonstrations | `data/libero_abs_rlds/` | Supply a TFDS/RLDS export with a `train` split for each selected suite. |
 | Training normalization | `artifacts/libero/norm_stats.json` | Compute it from those demonstrations in step 2, or use the statistics paired with the reference training data. |
 
-The release manifest has a public download for the 9B backbone. The full VLA warm start and LAPA weights are separate inputs. [Artifact manifest](../../configs/artifact_manifest.yaml)
+The general recipe uses the step-110000 base policy. Joint and suite-specific recipes use the step-270000 warm start. [Artifact manifest](../../configs/artifact_manifest.yaml)
 
 The general preset selects `libero_spatial`, `libero_object`, `libero_goal`, `libero_10`, and `libero_90`. Each suite name must appear as a directory component above its `dataset_info.json` and TFRecord shards, for example `data/libero_abs_rlds/libero_spatial/1.0.0/`. The project's public [vision-language dataset](https://huggingface.co/datasets/yuanzhang/GEAR-VLA-Dataset) contains question-answering and grounding samples. The policy trainer reads the following fields from robot demonstrations.
 
@@ -118,7 +118,7 @@ examples/libero/run_post_training.sh
 
 The launcher checks the selected inputs before starting `torchrun`. With the default recipe the first periodic save is `runs/gear_vla_libero_finetune/checkpoints/step-005000.pt`. Its `.state/` directory holds the optimizer and resume state. The training run also writes `runs/gear_vla_libero_finetune/norm_stats.json`.
 
-For a suite-specific run, place the later full VLA warm start at `checkpoints/libero_warm_start/model.pt`. Set `GEAR_VLA_WARM_START` only if you keep it elsewhere. [All five presets and their objectives](../../configs/README.md#training)
+For joint or suite-specific training, place the step-270000 Safetensors index and all 13 shards in `checkpoints/libero-warm-start/`. The Spatial recipe reads this directory automatically. [All five presets and their objectives](../../configs/README.md#training)
 
 ```bash
 examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial

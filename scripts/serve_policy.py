@@ -77,11 +77,11 @@ def _server_metadata(
     }
     checkpoint_path = getattr(policy.model, "checkpoint_path", None)
     if checkpoint_path is not None:
-        checkpoint_path = Path(checkpoint_path).expanduser().resolve()
+        checkpoint_path = Path(checkpoint_path)
         metadata.update(
             {
                 "checkpoint_path": checkpoint_path.name,
-                "checkpoint_sha256": file_sha256(checkpoint_path),
+                "checkpoint_sha256": getattr(policy.model, "checkpoint_sha256", None) or file_sha256(checkpoint_path),
             }
         )
     if getattr(config.robot, "kind", None) != "libero":
@@ -118,7 +118,7 @@ def main() -> None:
     source = parser.add_mutually_exclusive_group()
     source.add_argument(
         "--checkpoint", type=Path,
-        help="Policy weight file. Uses the preset's normalization.",
+        help="Policy weight file, Safetensors index or checkpoint directory. Uses the preset's normalization.",
     )
     source.add_argument(
         "--run-dir", type=Path,
@@ -144,6 +144,12 @@ def main() -> None:
             LATEST_CHECKPOINT_NAME if args.step is None else f"{checkpoint_stem(args.step)}.pt"
         )
         requested = run_dir / "checkpoints" / filename
+        if not requested.is_file():
+            for suffix in (".safetensors.index.json", ".safetensors"):
+                alternative = requested.with_suffix(suffix)
+                if alternative.is_file():
+                    requested = alternative
+                    break
         for path in (requested, stats_path):
             if not path.is_file():
                 parser.error(f"Training run file not found: {path}")
