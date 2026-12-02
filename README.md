@@ -2,7 +2,7 @@
 
 **Learning Geometry-Aware Action Representations for Generalizable Robotic Manipulation**
 
-[Project page](https://babynabeauty.github.io/gear-vla-p/) · [Paper](https://arxiv.org/abs/2606.08530) · [Model weights](https://huggingface.co/yuanzhang/GEAR-VLA) · [Dataset](https://huggingface.co/datasets/yuanzhang/GEAR-VLA-Dataset)
+[Project page](https://babynabeauty.github.io/gear-vla-p/) · [Paper](https://arxiv.org/abs/2606.08530) · [Models](#models) · [Dataset](https://huggingface.co/datasets/yuanzhang/GEAR-VLA-Dataset)
 
 GEAR-VLA combines a vision-language backbone with multi-view 3D features and a flow-matching action expert. This repository provides PyTorch code for policy fine-tuning, serving, and evaluation on LIBERO.
 
@@ -14,9 +14,8 @@ GEAR-VLA combines a vision-language backbone with multi-view 3D features and a f
 
 | Model | Use | Weights |
 | --- | --- | --- |
-| GEAR-VLA-9B | Embodied vision-language inference and backbone initialization | [Download on Hugging Face](https://huggingface.co/yuanzhang/GEAR-VLA) |
-| LIBERO training warm start | Initialization for joint training and all five suite-specific recipes | Step 270000, 13 BF16 Safetensors shards. [Artifact manifest](configs/artifact_manifest.yaml) |
-| GEAR-VLA-LIBERO | Policy used for the five-suite evaluation | Supply the final policy and its matching `norm_stats.json`. |
+| GEAR-VLA Base | Pretrained vision-language-action policy for fine-tuning | [Checkpoint details](configs/artifact_manifest.yaml) |
+| GEAR-VLA-LIBERO | Fine-tuned policy for inference on all five LIBERO suites | Evaluated weights and paired statistics pending release |
 
 The LIBERO policy uses two camera views and an end-effector state to predict a one-second action chunk at 30 Hz. The simulator client executes the first 15 actions before requesting a new prediction. See the [LIBERO example](examples/libero/README.md) for artifact paths and the observation format.
 
@@ -33,9 +32,15 @@ python -m pip install -r requirements/vggt.txt
 
 For fine-tuning, also install `python -m pip install -e ".[rlds,distributed]"`. For a separate robot process, install the [lightweight client](packages/gear-vla-client/README.md).
 
+Training and serving use the GEAR-VLA-9B vision-language backbone, tokenizer, and processor. Download the pinned backbone once.
+
+```bash
+python scripts/download_backbone.py
+```
+
 ## Run a policy
 
-Place the backbone in `checkpoints/gear_vla_9b/`. Put the evaluated policy and its matching `norm_stats.json` in `checkpoints/gear_vla_libero/`. For sharded Safetensors, keep `model.safetensors.index.json` and all shards together. The same command also accepts a directory containing `model.safetensors` or `model.pt`.
+Place `model.safetensors` in `checkpoints/gear_vla_libero/` and its matching statistics in `assets/libero/norm_stats.json` inside that directory.
 
 ```bash
 python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero
@@ -57,22 +62,22 @@ policy = create_trained_policy(
 
 ## Fine-tune on LIBERO
 
-The `gear_vla_libero_finetune` preset starts from a full VLA checkpoint and fine-tunes the action expert, a state projector, and selected backbone modules. Prepare absolute-pose RLDS demonstrations, the base policy, and the LAPA tokenizer. Then compute the statistics and launch the eight-GPU recipe. [Step-by-step fine-tuning guide](examples/libero/README.md#fine-tune)
+The `gear_vla_libero` preset fine-tunes GEAR-VLA Base on robot demonstrations. Prepare the Base weights, absolute-pose RLDS demonstrations, and the LAPA tokenizer. Then compute normalization statistics and start the eight-GPU recipe. [Step-by-step fine-tuning guide](examples/libero/README.md#fine-tune)
 
 ```bash
-python scripts/compute_norm_stats.py --config gear_vla_libero_finetune
+python scripts/compute_norm_stats.py --config gear_vla_libero
 examples/libero/run_post_training.sh
 ```
 
 To serve step 5000 with the statistics saved by this run, use the training directory.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero_finetune --run-dir runs/gear_vla_libero_finetune --step 5000
+python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero --step 5000
 ```
 
 Omit `--step 5000` to serve the latest saved checkpoint. [Deployment guide](docs/remote_inference.md#serve-your-training-checkpoint)
 
-For a single suite, choose `gear_vla_libero_spatial`, `gear_vla_libero_object`, `gear_vla_libero_goal`, `gear_vla_libero_long`, or `gear_vla_libero_90`. The [preset guide](configs/README.md) lists their warm starts and objectives.
+The [training presets](configs/README.md#training) also cover individual LIBERO suites.
 
 ## Evaluation
 

@@ -18,7 +18,7 @@ from gear_vla.models.model import create_model
 from gear_vla.policies.sppro_policy import SPPROPolicyConfig
 from gear_vla.training.checkpoints import (
     ACCELERATOR_STATE_DIR,
-    LATEST_CHECKPOINT_NAME,
+    TRAINER_STATE_NAME,
     CheckpointManager,
     TrackerCheckpointState,
     capture_rng_state,
@@ -233,18 +233,18 @@ def test_sharded_optimizer_checkpoint_keeps_portable_model(
 
     state_dir = checkpoint_state_dir(checkpoint)
     assert (state_dir / ACCELERATOR_STATE_DIR / "optimizer-rank0.pt").is_file()
-    payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    assert set(payload["model"]) == {"vlm", "action_head", "state_projector"}
+    payload = VlaCheckpoint.open(checkpoint)
+    assert set(payload.model_state) == {"vlm", "action_head", "state_projector"}
     tracker_state = json.loads((state_dir / "tracker_state.json").read_text())
     assert tracker_state["run_id"] == "run-123"
     trainer_state = torch.load(
-        state_dir / "trainer_state.pt",
+        state_dir / TRAINER_STATE_NAME,
         map_location="cpu",
         weights_only=False,
     )
     assert "optimizer" not in trainer_state
     assert "scheduler" not in trainer_state
-    assert trainer_state["checkpoint_id"] == payload["contract"]["checkpoint_id"]
+    assert trainer_state["checkpoint_id"] == payload.contract["checkpoint_id"]
     assert trainer_state["parallelism"] == {
         "strategy": "deepspeed",
         "zero_stage": 2,
@@ -259,15 +259,18 @@ def test_sharded_optimizer_checkpoint_keeps_portable_model(
     assert restored.global_step == 3
     assert runtime.loaded_path == str(state_dir / ACCELERATOR_STATE_DIR)
 
+    portable = tmp_path / "portable" / "model.safetensors"
+    portable.parent.mkdir()
+    shutil.copyfile(checkpoint, portable)
     with pytest.raises(FileNotFoundError, match="Exact resume sidecar"):
-        checkpoints.restore(checkpoint.parent / LATEST_CHECKPOINT_NAME, rank=0)
+        checkpoints.restore(portable, rank=0)
 
     tampered_state = {**trainer_state, "checkpoint_id": "different-checkpoint"}
-    torch.save(tampered_state, state_dir / "trainer_state.pt")
+    torch.save(tampered_state, state_dir / TRAINER_STATE_NAME)
     with pytest.raises(ValueError, match="resume sidecar do not match"):
         checkpoints.restore(checkpoint, rank=0)
 
-    torch.save(trainer_state, state_dir / "trainer_state.pt")
+    torch.save(trainer_state, state_dir / TRAINER_STATE_NAME)
     (state_dir / "tracker_state.json").write_text("[]\n", encoding="utf-8")
     with pytest.raises(TypeError, match="must contain an object"):
         checkpoints.restore(checkpoint, rank=0)
@@ -302,7 +305,7 @@ def test_exact_resume_rejects_a_different_zero_stage(tmp_path: Path) -> None:
     )
 
     checkpoints.parallel_runtime = _FakeShardedRuntime(model, zero_stage=3)
-    with pytest.raises(ValueError, match="model-only warm start"):
+    with pytest.raises(ValueError, match="same parallel runtime"):
         checkpoints.restore(checkpoint, rank=0)
 
 
@@ -406,7 +409,7 @@ def test_exact_resume_follows_backbone_contents_across_directories(tmp_path: Pat
         rng_states=[capture_rng_state()],
         tracker_state=TrackerCheckpointState(backend="none", run_id=None, project=None, entity=None),
     )
-    state_path = checkpoint_state_dir(checkpoint) / "trainer_state.pt"
+    state_path = checkpoint_state_dir(checkpoint) / TRAINER_STATE_NAME
     state = torch.load(state_path, map_location="cpu", weights_only=False)
     assert state["format"] == "gear-vla-training-state-v3"
     assert "base_model_path" not in state["model_config"]

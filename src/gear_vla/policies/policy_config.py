@@ -11,7 +11,7 @@ from gear_vla.models.gear_vla_config import GearVLAConfig, resolve_model_config
 from gear_vla.shared.paths import checkpoint_file, is_weight_path, resolve_path
 from gear_vla.shared.recipes import recipe_root, resolve_recipe
 
-from .robot_adapters import RobotPolicyConfig, parse_robot_config
+from .robot_adapters import RobotPolicyConfig, get_robot_adapter, parse_robot_config
 
 
 @dataclass(frozen=True)
@@ -118,9 +118,26 @@ def resolve_policy_checkpoint_path(
     return resolved
 
 
+def policy_normalization_path(config: PolicyConfig, checkpoint: Path) -> Path:
+    directory = checkpoint.parent
+    bundled = directory / "assets" / get_robot_adapter(config.robot).kind / "norm_stats.json"
+    if bundled.is_file():
+        return bundled
+    generic = directory / "assets" / "default" / "norm_stats.json"
+    if generic.is_file():
+        return generic
+    if (directory / "assets").is_dir() or (
+        directory.name.isdigit() and checkpoint.name == "model.safetensors"
+    ):
+        return bundled
+    assert config.normalization_path is not None
+    return Path(config.normalization_path)
+
+
 __all__ = [
     "PolicyConfig",
     "get_policy_config",
     "parse_robot_config",
+    "policy_normalization_path",
     "resolve_policy_checkpoint_path",
 ]

@@ -53,13 +53,11 @@ def test_model_checkpoint_uses_reference_sections_and_separate_norm(tmp_path: Pa
         norm_stats=_norm_stats(),
     )
 
-    payload = torch.load(path, map_location="cpu", weights_only=True)
-    assert set(payload) == {"contract", "model"}
-    assert set(payload["model"]) == {"vlm", "action_head", "state_projector"}
-    assert tuple(payload["model"]["action_head"]) == ("action_scale",)
-    assert path.name == "step-000007.pt"
-    assert (path.parent / "latest-checkpoint.pt").is_file()
-    assert json.loads((tmp_path / "norm_stats.json").read_text()) == _norm_stats()
+    payload = VlaCheckpoint.open(path)
+    assert set(payload.model_state) == {"vlm", "action_head", "state_projector"}
+    assert tuple(payload.model_state["action_head"]) == ("action_scale",)
+    assert path == tmp_path / "7/model.safetensors"
+    assert json.loads((path.parent / "assets/default/norm_stats.json").read_text()) == _norm_stats()
 
     target = create_model(config)
     VlaCheckpoint.open(path).load_into(target)
@@ -100,7 +98,9 @@ def test_release_filename_and_legacy_weights(tmp_path: Path) -> None:
     options = dict(checkpoint_dir=tmp_path, step=7, model=model,
                    model_config=config, norm_stats=_norm_stats())
     step_path = save_model_checkpoint(**options)
-    release_path = step_path.rename(step_path.with_name("model.pt"))
+    release_path = tmp_path / "gear_vla_base"
+    release_path.mkdir()
+    step_path.rename(release_path / "model.safetensors")
     assert VlaCheckpoint.open(release_path).step == 7
 
     legacy = step_path.with_name("step-000007-epoch-00-loss=inf.pt")

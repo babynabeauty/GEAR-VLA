@@ -1,4 +1,4 @@
-name: gear_vla_libero_finetune
+name: gear_vla_libero
 stage: full_policy_finetuning
 model:
   architecture: gear_vla_vlm
@@ -82,7 +82,7 @@ data:
   norm_stats: artifacts/libero/norm_stats.json
 weight_loader:
   kind: vla_checkpoint
-  path: checkpoints/gear_vla_base/model.pt
+  path: checkpoints/gear_vla_base/model.safetensors
 trainable_modules:
   names: [action.expert, embodiment.state_projector, backbone.language_model, backbone.geometry_connector, backbone.vggt_model]
 trainable_state_projectors: [libero_abs_union]
@@ -92,7 +92,7 @@ optimizer:
   warmup_steps: 3000
   scheduler: constant
   mode: pretrain_stage_2
-checkpoint_dir: runs/gear_vla_libero_finetune
+checkpoint_dir: runs/gear_vla_libero
 checkpoint_interval: 5000
 batch_size: 1
 num_train_steps: 100000
@@ -110,7 +110,7 @@ tracking:
   enabled: true
   backend: jsonl
   project: gear-vla
-  run_name: gear_vla_libero_finetune
+  run_name: gear_vla_libero
   group: libero-post-training
   job_type: full-policy-finetuning
   tags: [libero, fast-context, latent-action, flow-matching]

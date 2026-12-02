@@ -155,7 +155,7 @@ def test_programmatic_data_config_accepts_statistics_without_metadata(tmp_path: 
     "config_path",
     (
         "configs/stage1/gear_vla_libero_align.yaml",
-        "configs/stage2/gear_vla_libero_finetune.yaml",
+        "configs/stage2/gear_vla_libero.yaml",
     ),
 )
 def test_libero_recipe_uses_reference_rlds_settings(config_path: str) -> None:
@@ -168,7 +168,8 @@ def test_libero_recipe_uses_reference_rlds_settings(config_path: str) -> None:
 @pytest.mark.parametrize(
     ("previous", "preset"),
     [
-        ("libero_stage2", "gear_vla_libero_finetune"),
+        ("libero_stage2", "gear_vla_libero"),
+        ("gear_vla_libero_finetune", "gear_vla_libero"),
         ("libero_stage2_flow_only", "gear_vla_libero_joint"),
         ("libero_stage2_flow_only_libero_10_drop40", "gear_vla_libero_long"),
     ],
@@ -183,19 +184,19 @@ def test_training_preset_selects_the_renamed_recipe(previous: str, preset: str) 
 
 def test_libero_stage2_keeps_fast_context_without_fast_ce() -> None:
     train_payload = yaml.safe_load(
-        (REPOSITORY_ROOT / "configs/stage2/gear_vla_libero_finetune.yaml").read_text(
+        (REPOSITORY_ROOT / "configs/stage2/gear_vla_libero.yaml").read_text(
             encoding="utf-8"
         )
     )
     policy_payload = yaml.safe_load(
-        (REPOSITORY_ROOT / "configs/policy/gear_vla_libero_finetune.yaml").read_text(
+        (REPOSITORY_ROOT / "configs/policy/gear_vla_libero.yaml").read_text(
             encoding="utf-8"
         )
     )
 
     assert train_payload["weight_loader"] == {
         "kind": "vla_checkpoint",
-        "path": "checkpoints/gear_vla_base/model.pt",
+        "path": "checkpoints/gear_vla_base/model.safetensors",
     }
     assert train_payload["model"]["enable_fast_action_tokens"] is True
     assert train_payload["model"]["teacher_force_fast_action_tokens"] is True

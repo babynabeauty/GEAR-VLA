@@ -105,10 +105,14 @@ def test_existing_assets_and_warm_start_remain_addressable(tmp_path, monkeypatch
     assert resolve_path(new, root=tmp_path) == tmp_path / new
 
     monkeypatch.delenv("GEAR_VLA_WARM_START", raising=False)
+    monkeypatch.delenv("GEAR_VLA_BASE", raising=False)
     monkeypatch.delenv("GEAR_VLA_PRETRAINED_270K", raising=False)
     warm = tmp_path / "checkpoints/libero-warm-start"
     index = warm / "model.safetensors.index.json"
-    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == index
+    base = tmp_path / "checkpoints/gear_vla_base/model.safetensors"
+    base.parent.mkdir(parents=True)
+    (base.parent / "model.pt").touch()  # Older 110000-step checkpoint.
+    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == base
     legacy = tmp_path / "checkpoints/libero_warm_start/model.pt"
     legacy.parent.mkdir(parents=True)
     legacy.touch()
@@ -116,6 +120,8 @@ def test_existing_assets_and_warm_start_remain_addressable(tmp_path, monkeypatch
     warm.mkdir()
     index.touch()
     assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == index
+    base.touch()
+    assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == base
     monkeypatch.setenv("GEAR_VLA_PRETRAINED_270K", str(tmp_path / "old.pt"))
     assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == tmp_path / "old.pt"
     monkeypatch.setenv("GEAR_VLA_WARM_START", str(tmp_path / "new.pt"))

@@ -9,22 +9,22 @@ On the model host, install the [model dependencies](../README.md#installation) a
 Serve step 5000 of the [general fine-tuning recipe](../examples/libero/README.md#fine-tune) on the default port, 7000.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero_finetune --run-dir runs/gear_vla_libero_finetune --step 5000
+python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero --step 5000
 ```
 
 The server reads the weights and normalization statistics from the same training directory. To deploy on another host, copy these two files with their relative paths intact.
 
 ```text
-runs/gear_vla_libero_finetune/
-├── checkpoints/step-005000.pt
-└── norm_stats.json
+runs/gear_vla_libero/5000/
+├── model.safetensors
+└── assets/libero/norm_stats.json
 ```
 
-Omit `--step 5000` to load `checkpoints/latest-checkpoint.pt` from that run.
+Omit `--step 5000` to load the highest saved step.
 
 ## Serve the evaluated policy
 
-Place the final policy and its matching `norm_stats.json` in `checkpoints/gear_vla_libero/`. For sharded Safetensors, copy `model.safetensors.index.json` and every shard into that directory. The serving command also recognizes `model.safetensors` and legacy `model.pt`. The `gear_vla_libero` preset selects the evaluation action-conditioning settings. [Artifact manifest](../configs/artifact_manifest.yaml)
+Place the evaluated `model.safetensors` in `checkpoints/gear_vla_libero/` with its matching `assets/libero/norm_stats.json`. Use the same preset to serve a checkpoint from your own LIBERO run. [Artifact manifest](../configs/artifact_manifest.yaml)
 
 ```bash
 python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero
@@ -41,7 +41,7 @@ python examples/libero/client.py
 
 The client sends two black RGB frames and a valid end-effector pose, then prints the server's checkpoint SHA-256 and the returned action shape. For a remote server, add `--host` followed by its hostname or IP address. The default port is 7000. [Example client](../examples/libero/client.py)
 
-With either supplied preset, the second line reads `(15, 7) absolute_target_pose`. The model predicts 30 steps at 30 Hz. The server returns the first 15. Each row contains target XYZ, a rotation vector, and a gripper command. For a real observation, replace the two frames with external and wrist RGB images. The ten state values are the reached controller-site XYZ, the first two rotation-matrix columns in column order, and gripper openness in `[0, 1]`.
+The LIBERO preset returns `(15, 7) absolute_target_pose`. The model predicts 30 steps at 30 Hz. The server returns the first 15. Each row contains target XYZ, a rotation vector, and a gripper command. For a real observation, replace the two frames with external and wrist RGB images. The ten state values are the reached controller-site XYZ, the first two rotation-matrix columns in column order, and gripper openness in `[0, 1]`.
 
 ## Run in the simulator
 

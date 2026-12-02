@@ -86,7 +86,7 @@ data:
   norm_stats: artifacts/libero/norm_stats.json
 weight_loader:
   kind: vla_checkpoint
-  path: ${GEAR_VLA_WARM_START}
+  path: checkpoints/gear_vla_base/model.safetensors
 trainable_modules:
   names: [action.expert, embodiment.state_projector, backbone.language_model, backbone.geometry_connector, backbone.vggt_model]
 trainable_state_projectors: [libero_abs_union]

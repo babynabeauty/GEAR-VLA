@@ -42,7 +42,7 @@ def test_checkpoint_keeps_normalization_statistics_separate(tmp_path: Path) -> N
     )
 
     assert checkpoint.is_file()
-    assert json.loads((tmp_path / "norm_stats.json").read_text()) == stats
+    assert json.loads((checkpoint.parent / "assets/default/norm_stats.json").read_text()) == stats
 
 
 def test_pretraining_v2_normalization_statistics_are_reused(tmp_path: Path) -> None:

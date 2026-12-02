@@ -11,6 +11,7 @@ from typing import Any, Mapping, Protocol
 
 import torch
 from safetensors import safe_open
+from safetensors.torch import save_file
 
 from gear_vla.shared.assets import content_hash, file_sha256
 from gear_vla.shared.paths import checkpoint_file, is_weight_path
@@ -207,6 +208,8 @@ class VlaCheckpoint:
     def step(self) -> int | None:
         match = _STEP_PATTERN.fullmatch(self.path.name)
         filename_step = int(match.group(1)) if match is not None else None
+        if self.path.name == "model.safetensors" and self.path.parent.name.isascii() and self.path.parent.name.isdigit():
+            filename_step = int(self.path.parent.name)
         stored = self.contract.get("global_step")
         if stored is None:
             return filename_step
@@ -253,8 +256,8 @@ class VlaCheckpoint:
         model_state: Mapping[str, Mapping[str, torch.Tensor]],
     ) -> "VlaCheckpoint":
         checkpoint_path = Path(path)
-        if checkpoint_path.suffix != ".pt":
-            raise ValueError(f"VLA checkpoints must be .pt files: {checkpoint_path}")
+        if checkpoint_path.suffix not in {".pt", ".safetensors"}:
+            raise ValueError(f"Expected a .pt or .safetensors checkpoint: {checkpoint_path}")
         validate_checkpoint_header(contract)
         sections = _check_sections(model_state)
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
@@ -264,7 +267,22 @@ class VlaCheckpoint:
         temporary = checkpoint_path.with_name(f".{checkpoint_path.name}.tmp")
         temporary.unlink(missing_ok=True)
         try:
-            torch.save({"contract": dict(contract), "model": sections}, temporary)
+            if checkpoint_path.suffix == ".safetensors":
+                tensors = {}
+                storages = set()
+                for section, weights in sections.items():
+                    for name, value in weights.items():
+                        tensor = value.detach().cpu().contiguous()
+                        storage = tensor.untyped_storage().data_ptr()
+                        # Keep every parameter name, including tied weights.
+                        tensors[f"{section}.{name}"] = tensor.clone() if storage in storages else tensor
+                        storages.add(storage)
+                save_file(
+                    tensors, temporary,
+                    metadata={"format": "pt", "gear_vla_contract": json.dumps(dict(contract))},
+                )
+            else:
+                torch.save({"contract": dict(contract), "model": sections}, temporary)
             temporary.replace(checkpoint_path)
         finally:
             temporary.unlink(missing_ok=True)

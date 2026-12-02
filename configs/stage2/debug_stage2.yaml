@@ -24,7 +24,7 @@ data:
   norm_stats: examples/sppro/debug_norm_stats.json
 weight_loader:
   kind: vla_checkpoint
-  path: checkpoints/debug_stage1/checkpoints/latest-checkpoint.pt
+  path: checkpoints/debug_stage1/2/model.safetensors
 trainable_modules:
   names: [action_scale]
 optimizer:

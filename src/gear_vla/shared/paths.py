@@ -9,7 +9,8 @@ from pathlib import Path
 
 _UNEXPANDED_VARIABLE = re.compile(r"\$(?:\{[^}]+\}|[A-Za-z_][A-Za-z0-9_]*)")
 
-WEIGHT_FILES = ("model.safetensors.index.json", "model.safetensors", "model.pt")
+WEIGHT_FILES = ("model.safetensors", "model.safetensors.index.json", "model.pt")
+BASE_MODEL = "checkpoints/gear_vla_base/model.safetensors"
 
 
 def _directory_weights(directory: Path) -> Path:
@@ -34,13 +35,41 @@ def is_weight_path(value: str | Path) -> bool:
     return not path.is_dir() and path.name.endswith((".pt", ".safetensors", ".safetensors.index.json"))
 
 
+def run_checkpoint(run: Path, step: int | None = None) -> Path:
+    """Find a published step, including checkpoints from earlier training runs."""
+    legacy = run / "checkpoints"
+    numbered = {
+        int(directory.name): directory / WEIGHT_FILES[0]
+        for directory in run.glob("[0-9]*")
+        if directory.name.isascii() and directory.name.isdigit() and (directory / WEIGHT_FILES[0]).is_file()
+    }
+    previous: dict[int, Path] = {}
+    for path in sorted(legacy.glob("step-*")):
+        match = re.fullmatch(r"step-(\d+)(?:-epoch-\d+-loss=.+)?\.(?:pt|safetensors(?:\.index\.json)?)", path.name)
+        if match and path.is_file():
+            previous.setdefault(int(match[1]), path)
+    if step is None:
+        if not numbered:
+            for name in ("latest-checkpoint.pt", "latest-checkpoint.safetensors", "latest-checkpoint.safetensors.index.json"):
+                if (legacy / name).is_file():
+                    return legacy / name
+        steps = numbered.keys() | previous.keys()
+        if not steps:
+            raise FileNotFoundError(f"No saved checkpoints in {run}")
+        step = max(steps)
+    return numbered.get(step) or previous.get(step) or run / str(step) / WEIGHT_FILES[0]
+
+
 _LEGACY_ARTIFACTS = {
-    "checkpoints/gear_vla_9b": "checkpoints/iflybot_vlm_vggt",
-    "checkpoints/gear_vla_base/model.pt": "checkpoints/pretrained-vla.pt",
-    "artifacts/lapa/tokenizer.ckpt": "artifacts/dual.ckpt",
-    "artifacts/sppro/norm_stats.json": "artifacts/sppro_norm/norm.json",
-    "artifacts/libero/norm_stats.json": "artifacts/libero_30hz_norm_v5_reference_tail/norm.json",
-    "checkpoints/gear_vla_libero/norm_stats.json": "checkpoints/libero_stage2_joint_latent_flow_270k/norm_stats.json",
+    "checkpoints/gear_vla_9b": ("checkpoints/iflybot_vlm_vggt",),
+    "checkpoints/gear_vla_base/model.pt": ("checkpoints/pretrained-vla.pt",),
+    "artifacts/lapa/tokenizer.ckpt": ("artifacts/dual.ckpt",),
+    "artifacts/sppro/norm_stats.json": ("artifacts/sppro_norm/norm.json",),
+    "artifacts/libero/norm_stats.json": ("artifacts/libero_30hz_norm_v5_reference_tail/norm.json",),
+    "checkpoints/gear_vla_libero/norm_stats.json": ("checkpoints/libero_stage2_joint_latent_flow_270k/norm_stats.json",),
+    "checkpoints/gear_vla_libero/assets/libero/norm_stats.json": (
+        "checkpoints/gear_vla_libero/norm_stats.json", "checkpoints/libero_stage2_joint_latent_flow_270k/norm_stats.json",
+    ),
 }
 
 
@@ -51,13 +80,19 @@ def resolve_path(value: str | Path, *, root: Path, allow_legacy: bool = True) ->
     """
 
     raw = str(value)
-    if raw == "${GEAR_VLA_WARM_START}" and "GEAR_VLA_WARM_START" not in os.environ:
-        if "GEAR_VLA_PRETRAINED_270K" in os.environ:
-            raw = "${GEAR_VLA_PRETRAINED_270K}"
+    if raw in (BASE_MODEL, "${GEAR_VLA_BASE}", "${GEAR_VLA_WARM_START}"):
+        for variable in ("GEAR_VLA_BASE", "GEAR_VLA_WARM_START", "GEAR_VLA_PRETRAINED_270K"):
+            if variable in os.environ:
+                raw = "${" + variable + "}"
+                break
         else:
-            public = _directory_weights(root / "checkpoints/libero-warm-start")
-            previous = _directory_weights(root / "checkpoints/libero_warm_start")
-            return previous if allow_legacy and not public.exists() and previous.is_file() else public
+            target = root / BASE_MODEL
+            if allow_legacy and not target.exists():
+                for folder in ("libero-warm-start", "libero_warm_start"):
+                    previous = _directory_weights(root / "checkpoints" / folder)
+                    if previous.is_file():
+                        return previous
+            return target
     for match in _UNEXPANDED_VARIABLE.finditer(raw):
         variable = match.group(0)[1:].removeprefix("{").removesuffix("}")
         if os.environ.get(variable) == "":
@@ -75,10 +110,16 @@ def resolve_path(value: str | Path, *, root: Path, allow_legacy: bool = True) ->
     if path.is_absolute():
         return path
     target = root / path
-    previous = _LEGACY_ARTIFACTS.get(path.as_posix())
-    if allow_legacy and previous and not target.exists() and (root / previous).exists():
-        return root / previous
+    if allow_legacy and not target.exists():
+        if target.name == "latest-checkpoint.pt" and target.parent.name == "checkpoints":
+            try:
+                return run_checkpoint(target.parent.parent)
+            except FileNotFoundError:
+                pass
+        for previous in _LEGACY_ARTIFACTS.get(path.as_posix(), ()):
+            if (root / previous).exists():
+                return root / previous
     return target
 
 
-__all__ = ["checkpoint_file", "is_weight_path", "resolve_path"]
+__all__ = ["checkpoint_file", "is_weight_path", "resolve_path", "run_checkpoint"]

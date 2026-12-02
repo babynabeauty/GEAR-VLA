@@ -295,11 +295,8 @@ class TrainConfig:
             raise ValueError(f"Unsupported precision: {self.precision!r}.")
         if self.checkpoint_interval is not None and self.checkpoint_interval <= 0:
             raise ValueError("checkpoint_interval must be positive when configured.")
-        if (
-            self.resume_from_checkpoint is not None
-            and self.resume_from_checkpoint.suffix != ".pt"
-        ):
-            raise ValueError("Exact resume requires a .pt checkpoint path.")
+        if self.resume_from_checkpoint is not None and not is_weight_path(self.resume_from_checkpoint):
+            raise ValueError("Exact resume requires a checkpoint with its training state.")
 
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)

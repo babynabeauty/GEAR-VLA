@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from gear_vla.models.checkpoint import VlaCheckpoint, build_checkpoint_header
 from gear_vla.models.gear_vla_config import GearVLAConfig
 from gear_vla.models.model import create_model
 from gear_vla.policies.libero_policy import LiberoPolicyConfig
@@ -143,8 +144,9 @@ def test_serve_training_run_uses_saved_statistics_and_selected_weights(
     run = tmp_path / "training run"
     model = create_model(GearVLAConfig(architecture="debug"))
     for step in (5000, 6000):
+        stats["proprio"]["q01"][0] = -step / 1000
         save_model_checkpoint(
-            checkpoint_dir=run, step=step, model=model, model_config=model.config, norm_stats=stats
+            checkpoint_dir=run, step=step, model=model, model_config=model.config, norm_stats=stats, asset_id="libero"
         )
 
     servers = []
@@ -152,15 +154,16 @@ def test_serve_training_run_uses_saved_statistics_and_selected_weights(
         serve_policy.WebSocketPolicyServer, "serve_forever", lambda server: servers.append(server)
     )
     argv = ["serve_policy.py", "--config", str(config_path), "--run-dir", str(run)]
-    for args, filename, step in (
-        ([], "latest-checkpoint.pt", 6000),
-        (["--step", "5000"], "step-005000.pt", 5000),
+    for args, step in (
+        ([], 6000),
+        (["--step", "5000"], 5000),
     ):
         monkeypatch.setattr(sys, "argv", argv + args)
         serve_policy.main()
         server = servers[-1]
         assert server.metadata["checkpoint_step"] == step
-        assert server.metadata["checkpoint_sha256"] == file_sha256(run / "checkpoints" / filename)
+        stats["proprio"]["q01"][0] = -step / 1000
+        assert server.metadata["checkpoint_sha256"] == file_sha256(run / str(step) / "model.safetensors")
         assert server.metadata["norm_artifact_hash"] == content_hash(stats)
         assert server.policy.inputs.norm_stats == server.policy.outputs.norm_stats == stats
 
@@ -168,18 +171,34 @@ def test_serve_training_run_uses_saved_statistics_and_selected_weights(
     with pytest.raises(SystemExit) as missing_step:
         serve_policy.main()
     assert missing_step.value.code == 2
-    assert "step-004000.pt" in capsys.readouterr().err
+    assert "4000" in capsys.readouterr().err
 
-    (run / "norm_stats.json").unlink()
+    (run / "6000/assets/libero/norm_stats.json").unlink()
     monkeypatch.setattr(sys, "argv", argv)
     with pytest.raises(SystemExit) as missing_stats:
         serve_policy.main()
     assert missing_stats.value.code == 2
     assert "norm_stats.json" in capsys.readouterr().err
 
+    checkpoint = run / "5000"
+    monkeypatch.setattr(sys, "argv", ["serve_policy.py", "--config", str(config_path), "--checkpoint", str(checkpoint)])
+    serve_policy.main()
+    assert servers[-1].metadata["norm_artifact_hash"] == content_hash(stats)
+
     checkpoint = run / "checkpoints" / "step-005000.pt"
+    VlaCheckpoint.save(checkpoint, contract=build_checkpoint_header(step=5000), model_state=model.get_checkpoint_weights())
     monkeypatch.setattr(
         sys, "argv", ["serve_policy.py", "--config", str(config_path), "--checkpoint", str(checkpoint)]
     )
     serve_policy.main()
     assert servers[-1].metadata["norm_artifact_hash"] == preset_hash
+
+    legacy_run = tmp_path / "old run"
+    legacy_file = legacy_run / "checkpoints/step-005000-epoch-00-loss=0.25.pt"
+    legacy_file.parent.mkdir(parents=True)
+    checkpoint.rename(legacy_file)
+    (legacy_run / "norm_stats.json").write_text(json.dumps(stats), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["serve_policy.py", "--config", str(config_path), "--run-dir", str(legacy_run), "--step", "5000"])
+    serve_policy.main()
+    assert servers[-1].metadata["checkpoint_step"] == 5000
+    assert servers[-1].metadata["norm_artifact_hash"] == content_hash(stats)

@@ -13,17 +13,17 @@ from gear_vla.policies.policy import GearVLAPolicy
 from gear_vla.policies.policy_config import (
     PolicyConfig,
     get_policy_config,
+    policy_normalization_path,
     resolve_policy_checkpoint_path,
 )
 from gear_vla.policies.policy_factory import create_trained_policy
 from gear_vla.serving.websocket_policy_server import WebSocketPolicyServer
 from gear_vla.shared.assets import (
-    LATEST_CHECKPOINT_NAME,
     NORM_STATS_NAME,
-    checkpoint_stem,
     content_hash,
     file_sha256,
 )
+from gear_vla.shared.paths import run_checkpoint
 
 
 def _normalization_artifact_hash(path: str | Path) -> str:
@@ -63,6 +63,8 @@ def _server_metadata(
     if not config.normalization_path:
         raise ValueError("Policy serving requires normalization_path.")
     validate_checkpoint_header(contract)
+    checkpoint_path = getattr(policy.model, "checkpoint_path", None)
+    stats_path = policy_normalization_path(config, Path(checkpoint_path)) if checkpoint_path else config.normalization_path
     metadata: dict[str, object] = {
         "policy": config.model.architecture,
         "action_dim": config.model.action_dim,
@@ -71,11 +73,8 @@ def _server_metadata(
         "checkpoint_format": VLA_CHECKPOINT_FORMAT,
         "checkpoint_version": contract["version"],
         "checkpoint_semantics": contract["checkpoint_semantics"],
-        "norm_artifact_hash": _normalization_artifact_hash(
-            config.normalization_path
-        ),
+        "norm_artifact_hash": _normalization_artifact_hash(stats_path),
     }
-    checkpoint_path = getattr(policy.model, "checkpoint_path", None)
     if checkpoint_path is not None:
         checkpoint_path = Path(checkpoint_path)
         metadata.update(
@@ -118,11 +117,11 @@ def main() -> None:
     source = parser.add_mutually_exclusive_group()
     source.add_argument(
         "--checkpoint", type=Path,
-        help="Policy weight file, Safetensors index or checkpoint directory. Uses the preset's normalization.",
+        help="Policy weights or checkpoint directory with paired normalization.",
     )
     source.add_argument(
         "--run-dir", type=Path,
-        help="Training run containing checkpoints/ and norm_stats.json.",
+        help="Training run containing numbered checkpoint directories.",
     )
     parser.add_argument(
         "--step", type=int,
@@ -139,27 +138,24 @@ def main() -> None:
     latest_stat = None
     if args.run_dir is not None:
         run_dir = args.run_dir.expanduser()
-        stats_path = run_dir / NORM_STATS_NAME
-        filename = (
-            LATEST_CHECKPOINT_NAME if args.step is None else f"{checkpoint_stem(args.step)}.pt"
-        )
-        requested = run_dir / "checkpoints" / filename
+        try:
+            requested = run_checkpoint(run_dir, args.step)
+        except FileNotFoundError as error:
+            parser.error(str(error))
         if not requested.is_file():
-            for suffix in (".safetensors.index.json", ".safetensors"):
-                alternative = requested.with_suffix(suffix)
-                if alternative.is_file():
-                    requested = alternative
-                    break
-        for path in (requested, stats_path):
-            if not path.is_file():
-                parser.error(f"Training run file not found: {path}")
-        if args.step is None:
+            parser.error(f"Training run file not found: {requested}")
+        if requested.parent == run_dir / "checkpoints":
+            config = replace(config, normalization_path=str(run_dir / NORM_STATS_NAME))
+        if requested.name.startswith("latest-checkpoint."):
             latest_stat = requested.stat()
-        config = replace(config, normalization_path=str(stats_path))
     try:
         checkpoint_path = resolve_policy_checkpoint_path(config, requested)
     except ValueError as error:
         parser.error(str(error))
+    stats_path = policy_normalization_path(config, checkpoint_path)
+    if not stats_path.is_file():
+        parser.error(f"Normalization file not found: {stats_path}")
+    config = replace(config, normalization_path=str(stats_path))
     policy = create_trained_policy(
         config=config,
         checkpoint_path=checkpoint_path,

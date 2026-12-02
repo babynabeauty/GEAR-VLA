@@ -80,7 +80,7 @@ data:
   norm_stats: artifacts/libero/norm_stats.json
 weight_loader:
   kind: vla_checkpoint
-  path: checkpoints/gear_vla_base/model.pt
+  path: checkpoints/gear_vla_base/model.safetensors
 trainable_modules:
   names: [embodiment.state_projector]
 trainable_state_projectors: [libero_abs_union]

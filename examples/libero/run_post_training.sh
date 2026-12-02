@@ -22,7 +22,7 @@ case "$PHASE" in
     processes="${STAGE1_GPUS:-1}"
     ;;
   stage2|all)
-    preset="${STAGE2_CONFIG:-gear_vla_libero_finetune}"
+    preset="${STAGE2_CONFIG:-gear_vla_libero}"
     processes="${STAGE2_GPUS:-8}"
     ;;
   *)

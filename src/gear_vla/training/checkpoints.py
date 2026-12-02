@@ -10,6 +10,7 @@ import os
 import random
 from pathlib import Path
 import shutil
+import tempfile
 from typing import TYPE_CHECKING, Any, Mapping, Sequence, cast
 import uuid
 
@@ -26,7 +27,6 @@ from gear_vla.models.gear_vla_config import GearVLAConfig
 from gear_vla.shared.assets import (
     LATEST_CHECKPOINT_NAME,
     NORM_STATS_NAME,
-    checkpoint_stem,
     content_hash,
     file_sha256,
     save_norm_stats,
@@ -38,7 +38,9 @@ if TYPE_CHECKING:
 
 
 ACCELERATOR_STATE_DIR = "accelerator-state"
-TRAINER_STATE_NAME = "trainer_state.pt"
+TRAINER_STATE_NAME = "metadata.pt"
+_LEGACY_TRAINER_STATE_NAME = "trainer_state.pt"
+OPTIMIZER_STATE_NAME = "optimizer.pt"
 TRACKER_STATE_NAME = "tracker_state.json"
 TRAINING_STATE_FORMAT = "gear-vla-training-state-v3"
 _LEGACY_TRAINING_STATE_FORMAT = "gear-vla-training-state-v2"
@@ -120,17 +122,9 @@ class RestoredCheckpoint:
     tracker_state: TrackerCheckpointState
 
 
-@dataclass(frozen=True)
-class _CheckpointPaths:
-    root: Path
-    checkpoint: Path
-    checkpoint_staging: Path
-    state: Path
-    state_staging: Path
-
-
 def checkpoint_state_dir(checkpoint_path: str | Path) -> Path:
-    return Path(checkpoint_path).with_suffix(".state")
+    path = Path(checkpoint_path)
+    return path.parent if path.name == "model.safetensors" else path.with_suffix(".state")
 
 
 def capture_rng_state() -> dict[str, Any]:
@@ -209,20 +203,31 @@ def _load_tracker_state(path: Path) -> TrackerCheckpointState:
     return TrackerCheckpointState.from_mapping(payload)
 
 
-def _check_step_available(checkpoint: Path) -> None:
-    # Old runs used epoch and loss suffixes for the same immutable step.
-    if checkpoint.exists() or checkpoint.with_suffix(".state").exists():
-        raise FileExistsError(f"Checkpoint already exists: {checkpoint}")
-    for previous in checkpoint.parent.glob(f"{checkpoint.stem}-epoch-*-loss=*"):
-        if previous.suffix in {".pt", ".state"}:
-            raise FileExistsError(f"Checkpoint already exists: {previous}")
+def _stage_step(root: Path, step: int) -> Path:
+    if step < 0:
+        raise ValueError("Checkpoint step must be nonnegative.")
+    root.mkdir(parents=True, exist_ok=True)
+    target = root / str(step)
+    if target.exists():
+        raise FileExistsError(f"Checkpoint already exists: {target}")
+    for pattern in (f"step-{step:06d}.*", f"step-{step:06d}-epoch-*-loss=*"):
+        for old in (root / "checkpoints").glob(pattern):
+            if old.name.endswith((".pt", ".state", ".safetensors", ".safetensors.index.json")):
+                raise FileExistsError(f"Checkpoint already exists: {old}")
+    return Path(tempfile.mkdtemp(prefix=f".{step}-", dir=root))
 
 
-def _publish_latest(checkpoint: Path, root: Path) -> None:
-    latest = root / LATEST_CHECKPOINT_NAME
-    staging = root / f".{LATEST_CHECKPOINT_NAME}.tmp"
-    shutil.copyfile(checkpoint, staging)
-    staging.replace(latest)
+def _save_step_weights(
+    staging: Path,
+    contract: Mapping[str, Any],
+    weights: Mapping[str, Mapping[str, torch.Tensor]],
+    stats: Mapping[str, Any],
+    asset_id: str,
+) -> None:
+    if not asset_id or Path(asset_id).name != asset_id or asset_id in {".", ".."}:
+        raise ValueError(f"Invalid normalization asset name: {asset_id!r}")
+    VlaCheckpoint.save(staging / "model.safetensors", contract=contract, model_state=weights)
+    save_norm_stats(stats, staging / "assets" / asset_id / NORM_STATS_NAME)
 
 
 def _bind_resume(
@@ -263,6 +268,7 @@ class CheckpointManager:
         scheduler: torch.optim.lr_scheduler.LRScheduler,
         parallel_runtime: ParallelRuntime,
         optimizer_mode: str = "uniform",
+        asset_id: str = "default",
     ) -> None:
         self.output_dir = Path(output_dir)
         self.stage = stage
@@ -273,6 +279,7 @@ class CheckpointManager:
         self.scheduler = scheduler
         self.parallel_runtime = parallel_runtime
         self.optimizer_mode = str(optimizer_mode)
+        self.asset_id = asset_id
 
     @cached_property
     def _backbone_identity(self) -> str | None:
@@ -312,36 +319,22 @@ class CheckpointManager:
         if "backbone_sha256" not in state or state["backbone_sha256"] != self._backbone_identity:
             raise ValueError("Exact checkpoint resume requires the same backbone contents.")
 
-    def _paths(self, global_step: int) -> _CheckpointPaths:
-        name = checkpoint_stem(global_step)
-        root = self.output_dir / "checkpoints"
-        return _CheckpointPaths(
-            root=root,
-            checkpoint=root / f"{name}.pt",
-            checkpoint_staging=root / f".{name}.tmp.pt",
-            state=root / f"{name}.state",
-            state_staging=root / f".{name}.tmp.state",
-        )
-
-    def _prepare_destination(self, paths: _CheckpointPaths) -> None:
+    def _prepare_destination(self, step: int) -> Path:
         runtime = self.parallel_runtime
         error = None
+        staging = None
         if runtime.distributed.is_primary:
             try:
-                paths.root.mkdir(parents=True, exist_ok=True)
-                _check_step_available(paths.checkpoint)
-                paths.checkpoint_staging.unlink(missing_ok=True)
-                shutil.rmtree(paths.state_staging, ignore_errors=True)
-                paths.state_staging.mkdir()
+                staging = str(_stage_step(self.output_dir, step))
             except Exception as caught:
                 error = f"{type(caught).__name__}: {caught}"
-        error = _broadcast_primary(
-            error,
+        staging, error = _broadcast_primary(
+            (staging, error),
             is_primary=runtime.distributed.is_primary,
         )
         if error is not None:
             raise RuntimeError(f"Checkpoint setup failed: {error}")
-        runtime.wait_for_everyone()
+        return Path(staging)
 
     def _training_state(
         self,
@@ -372,7 +365,7 @@ class CheckpointManager:
     def _publish(
         self,
         *,
-        paths: _CheckpointPaths,
+        staging: Path,
         model_state: Mapping[str, torch.Tensor],
         training_state: Mapping[str, Any],
         tracker_state: TrackerCheckpointState,
@@ -387,28 +380,24 @@ class CheckpointManager:
             build_checkpoint_header(step=training_state["global_step"]),
             training_state,
         )
+        target = self.output_dir / str(training_state["global_step"])
         error = None
         if runtime.distributed.is_primary:
             try:
                 training_state["backbone_sha256"] = self._backbone_identity
-                VlaCheckpoint.save(
-                    paths.checkpoint_staging,
-                    contract=contract,
-                    model_state=sections,
-                )
-                torch.save(training_state, paths.state_staging / TRAINER_STATE_NAME)
-                (paths.state_staging / TRACKER_STATE_NAME).write_text(
+                _save_step_weights(staging, contract, sections, self.norm_stats, self.asset_id)
+                if "optimizer" in training_state:
+                    torch.save(training_state.pop("optimizer"), staging / OPTIMIZER_STATE_NAME)
+                torch.save(training_state, staging / TRAINER_STATE_NAME)
+                (staging / TRACKER_STATE_NAME).write_text(
                     json.dumps(tracker_state.to_dict(), indent=2, sort_keys=True) + "\n",
                     encoding="utf-8",
                 )
-                paths.state_staging.replace(paths.state)
-                paths.checkpoint_staging.replace(paths.checkpoint)
-                _publish_latest(paths.checkpoint, paths.root)
-                save_norm_stats(self.norm_stats, self.output_dir / NORM_STATS_NAME)
+                staging.rename(target)
             except Exception as caught:
                 error = f"{type(caught).__name__}: {caught}"
         result = _broadcast_primary(
-            {"path": str(paths.checkpoint), "error": error},
+            {"path": str(target / "model.safetensors"), "error": error},
             is_primary=runtime.distributed.is_primary,
         )
         if result["error"] is not None:
@@ -426,30 +415,24 @@ class CheckpointManager:
         tracker_state: TrackerCheckpointState,
     ) -> Path:
         runtime = self.parallel_runtime
-        paths = self._paths(global_step)
-        self._prepare_destination(paths)
-
-        accelerator_state_dir = None
-        if runtime.uses_sharded_optimizer:
-            accelerator_state_dir = ACCELERATOR_STATE_DIR
-            runtime.save_sharded_state(
-                str(paths.state_staging / accelerator_state_dir)
+        staging = self._prepare_destination(global_step)
+        try:
+            accelerator_state_dir = None
+            if runtime.uses_sharded_optimizer:
+                accelerator_state_dir = ACCELERATOR_STATE_DIR
+                runtime.save_sharded_state(str(staging / accelerator_state_dir))
+            model_state = runtime.get_model_state_dict(self.model)
+            training_state = self._training_state(
+                global_step=global_step, optimizer_step=optimizer_step, trainer_state=trainer_state,
+                rng_states=rng_states, accelerator_state_dir=accelerator_state_dir,
             )
-        model_state = runtime.get_model_state_dict(self.model)
-        training_state = self._training_state(
-            global_step=global_step,
-            optimizer_step=optimizer_step,
-            trainer_state=trainer_state,
-            rng_states=rng_states,
-            accelerator_state_dir=accelerator_state_dir,
-        )
-        runtime.wait_for_everyone()
-        return self._publish(
-            paths=paths,
-            model_state=model_state,
-            training_state=training_state,
-            tracker_state=tracker_state,
-        )
+            runtime.wait_for_everyone()
+            return self._publish(
+                staging=staging, model_state=model_state, training_state=training_state, tracker_state=tracker_state,
+            )
+        finally:
+            if runtime.distributed.is_primary and staging.exists():
+                shutil.rmtree(staging)
 
     def restore(
         self,
@@ -464,11 +447,12 @@ class CheckpointManager:
         if checkpoint_model.config != self.model_config:
             raise ValueError("Checkpoint model config does not match the trainer config.")
         state_dir = checkpoint_state_dir(checkpoint.path)
-        if not state_dir.is_dir():
+        state_file = state_dir / (TRAINER_STATE_NAME if checkpoint.path.name == "model.safetensors" else _LEGACY_TRAINER_STATE_NAME)
+        if not state_file.is_file():
             raise FileNotFoundError(
                 f"Exact resume sidecar does not exist: {state_dir}"
             )
-        state = _load_torch_state(state_dir / TRAINER_STATE_NAME)
+        state = _load_torch_state(state_file)
         if state.get("format") not in (TRAINING_STATE_FORMAT, _LEGACY_TRAINING_STATE_FORMAT):
             raise ValueError("Checkpoint has no compatible trainer resume state.")
         _check_resume_binding(checkpoint, state)
@@ -504,7 +488,7 @@ class CheckpointManager:
             raise ValueError(
                 "Exact checkpoint resume requires the same parallel runtime: "
                 f"checkpoint={saved_parallelism}, runtime={current_parallelism}. "
-                "Use the .pt file as a model-only warm start instead."
+                "Use the model weights to initialize a new training run."
             )
 
         accelerator_state_dir = state.get("accelerator_state_dir")
@@ -519,7 +503,8 @@ class CheckpointManager:
             runtime.wait_for_everyone()
         else:
             checkpoint.load_into(checkpoint_model)
-            self.optimizer.load_state_dict(state["optimizer"])
+            optimizer_state = state["optimizer"] if "optimizer" in state else _load_torch_state(state_dir / OPTIMIZER_STATE_NAME)
+            self.optimizer.load_state_dict(optimizer_state)
             self.scheduler.load_state_dict(state["scheduler"])
         restore_rng_state(state["rng"], rank=rank)
         tracker_state = _load_tracker_state(state_dir / TRACKER_STATE_NAME)
@@ -539,28 +524,22 @@ def save_model_checkpoint(
     model: CheckpointModel,
     model_config: GearVLAConfig,
     norm_stats: Mapping[str, Any],
+    asset_id: str = "default",
 ) -> Path:
-    """Publish one model-only checkpoint and a separate normalization file."""
+    """Publish a numbered directory containing model weights and their normalization."""
 
     if model.config != model_config:
         raise ValueError("Checkpoint model config does not match model.config.")
     root = Path(checkpoint_dir)
-    checkpoint_root = root / "checkpoints"
-    checkpoint_root.mkdir(parents=True, exist_ok=True)
-    name = checkpoint_stem(step)
-    target = checkpoint_root / f"{name}.pt"
-    staging = checkpoint_root / f".{name}.tmp.pt"
-    _check_step_available(target)
-    staging.unlink(missing_ok=True)
-    VlaCheckpoint.save(
-        staging,
-        contract=build_checkpoint_header(step=step),
-        model_state=model.get_checkpoint_weights(),
-    )
-    staging.replace(target)
-    _publish_latest(target, checkpoint_root)
-    save_norm_stats(norm_stats, root / NORM_STATS_NAME)
-    return target
+    target = root / str(step)
+    staging = _stage_step(root, step)
+    try:
+        _save_step_weights(staging, build_checkpoint_header(step=step), model.get_checkpoint_weights(), norm_stats, asset_id)
+        staging.rename(target)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
+    return target / "model.safetensors"
 
 
 __all__ = [

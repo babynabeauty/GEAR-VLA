@@ -12,17 +12,17 @@ Install the [inference dependencies](../../README.md#installation), then downloa
 python scripts/download_backbone.py
 ```
 
-The action expert and robot-state projector are supplied in a separate policy checkpoint. To use the policy from the [archived four-suite run](../../docs/libero_results.md#archived-four-suite-run), place its weight file and the normalization JSON from the same run here:
+GEAR-VLA-LIBERO includes the action expert and state projectors. Deploy the fine-tuned policy with the normalization statistics from the same training run.
 
 ```text
 checkpoints/
 ├── gear_vla_9b/
 └── gear_vla_libero/
-    ├── model.pt
-    └── norm_stats.json
+    ├── model.safetensors
+    └── assets/libero/norm_stats.json
 ```
 
-The example above shows the archived `.pt` layout. For Safetensors, place `model.safetensors` or the index and all shards in the same policy directory. Pass that directory to `--checkpoint`. The preset reads the paired normalization JSON.
+Pass the policy directory to `--checkpoint`. Older `.pt` files and sharded Safetensors are also supported.
 
 ## Run the evaluation
 
@@ -78,12 +78,12 @@ python -m pip install -e ".[rlds,distributed]"
 
 | Input | Location | How to obtain it |
 | --- | --- | --- |
-| Base VLA warm start | `checkpoints/gear_vla_base/model.pt` | Supply the full policy checkpoint for the general recipe. |
+| GEAR-VLA Base | `checkpoints/gear_vla_base/model.safetensors` | Full pretrained policy shared by all LIBERO recipes. |
 | Frozen LAPA tokenizer | `artifacts/lapa/tokenizer.ckpt` | Supply the tokenizer used to generate latent-action targets. |
 | Absolute-pose RLDS demonstrations | `data/libero_abs_rlds/` | Supply a TFDS/RLDS export with a `train` split for each selected suite. |
 | Training normalization | `artifacts/libero/norm_stats.json` | Compute it from those demonstrations in step 2, or use the statistics paired with the reference training data. |
 
-The general recipe uses the step-110000 base policy. Joint and suite-specific recipes use the step-270000 warm start. [Artifact manifest](../../configs/artifact_manifest.yaml)
+The [artifact manifest](../../configs/artifact_manifest.yaml) lists the Base weight checksum and the inputs for each workflow.
 
 The general preset selects `libero_spatial`, `libero_object`, `libero_goal`, `libero_10`, and `libero_90`. Each suite name must appear as a directory component above its `dataset_info.json` and TFRecord shards, for example `data/libero_abs_rlds/libero_spatial/1.0.0/`. The project's public [vision-language dataset](https://huggingface.co/datasets/yuanzhang/GEAR-VLA-Dataset) contains question-answering and grounding samples. The policy trainer reads the following fields from robot demonstrations.
 
@@ -101,10 +101,10 @@ If the source stores delta actions, convert them to absolute targets in the cont
 The reference data contains 5,616 demonstrations across the five suites. The recipe resamples 20 Hz trajectories to 30 Hz and predicts a one-second chunk. From the repository root, compute statistics with those same settings.
 
 ```bash
-python scripts/compute_norm_stats.py --config gear_vla_libero_finetune
+python scripts/compute_norm_stats.py --config gear_vla_libero
 ```
 
-The command reads the data directory, suites, and action frequencies from the training recipe. It writes `data.norm_stats` and prints `normalization_complete` with the artifact hash. For a new dataset, copy the [general training YAML](../../configs/stage2/gear_vla_libero_finetune.yaml), set `data.source.path`, `data.source.subsets`, `data.norm_stats`, and `checkpoint_dir`, then pass that YAML to both commands.
+The command reads the data directory, suites, and action frequencies from the training recipe. It writes `data.norm_stats` and prints `normalization_complete` with the artifact hash. For a new dataset, copy the [general training YAML](../../configs/stage2/gear_vla_libero.yaml), set `data.source.path`, `data.source.subsets`, `data.norm_stats`, and `checkpoint_dir`, then pass that YAML to both commands.
 
 The supplied single-suite recipes train on one suite but compute their shared reference statistics across all five. They specify this selection in `data.norm_stats_subsets`. For statistics from a custom subset, use that subset and a separate output path in your recipe.
 
@@ -116,9 +116,9 @@ Launch the general five-suite recipe on eight GPUs. To train with an edited YAML
 examples/libero/run_post_training.sh
 ```
 
-The launcher checks the selected inputs before starting `torchrun`. With the default recipe the first periodic save is `runs/gear_vla_libero_finetune/checkpoints/step-005000.pt`. Its `.state/` directory holds the optimizer and resume state. The training run also writes `runs/gear_vla_libero_finetune/norm_stats.json`.
+The first checkpoint is `runs/gear_vla_libero/5000/model.safetensors`. Its paired statistics are in `5000/assets/libero/norm_stats.json`. The numbered directory also contains the optimizer and training state for exact resume.
 
-For joint or suite-specific training, place the step-270000 Safetensors index and all 13 shards in `checkpoints/libero-warm-start/`. The Spatial recipe reads this directory automatically. [All five presets and their objectives](../../configs/README.md#training)
+For one suite, select its training preset. The Spatial example below also starts from GEAR-VLA Base. [All five presets and their objectives](../../configs/README.md#training)
 
 ```bash
 examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial
@@ -129,12 +129,12 @@ examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial
 Serve step 5000 with the normalization statistics saved in its training run.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero_finetune --run-dir runs/gear_vla_libero_finetune --step 5000
+python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero --step 5000
 ```
 
 Omit `--step 5000` to serve the latest saved checkpoint. When deploying on another host, copy the weight file and `norm_stats.json` with their relative paths intact. [Deployment layout and first client request](../../docs/remote_inference.md#serve-your-training-checkpoint)
 
-To resume training, use the immutable step file and keep its same-stem `.state/` directory next to it. Use the saved recipe, original world size, and optimizer layout.
+To resume training, keep the complete numbered directory and use the original recipe, world size, and optimizer layout.
 
 ```bash
 examples/libero/run_post_training.sh --resume-step 5000

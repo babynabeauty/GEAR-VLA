@@ -26,8 +26,8 @@ The default `gear_vla_sppro` preset reads `artifacts/sppro/norm_stats.json`.
 Use `--config` to select another policy YAML. The selected `.pt` file contains the versioned
 behavior contract and the `vlm`, `action_head`, and `state_projector` model
 sections only.
-Training exact resume selects the model `.pt` and requires its same-name
-`step-*.state/` runtime sidecar; the sidecar is never a policy input.
+For exact resume, keep the complete numbered training directory. Older
+`.pt` checkpoints use a matching `.state/` directory.
 
 The observation NPZ contains `state`, `joint_positions`, `cam_head`, and
 `cam_left`; bimanual setups additionally provide `cam_right`. Published SPPRO

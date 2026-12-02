@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from gear_vla.models.model import create_model
-from gear_vla.shared.assets import checkpoint_stem
+from gear_vla.shared.paths import checkpoint_file, run_checkpoint
 from gear_vla.training.checkpoints import checkpoint_state_dir
 from gear_vla.training.config import TrainConfig, get_config
 from gear_vla.training.data_loader import create_data_loader
@@ -27,14 +27,15 @@ def load_train_config(argv: Sequence[str] | None = None) -> TrainConfig:
     config = get_config(args.config)
     path = config.resume_from_checkpoint
     if args.resume_step is not None:
-        path = config.checkpoint_dir / "checkpoints" / f"{checkpoint_stem(args.resume_step)}.pt"
+        path = run_checkpoint(config.checkpoint_dir, args.resume_step)
     elif args.resume_from is not None:
         path = args.resume_from.expanduser().resolve()
     if path is None:
         return config
+    path = checkpoint_file(path)
     if not path.is_file():
         parser.error(f"Missing training checkpoint: {path}")
-    if not checkpoint_state_dir(path).is_dir():
+    if not any((checkpoint_state_dir(path) / name).is_file() for name in ("metadata.pt", "trainer_state.pt")):
         parser.error(f"Missing trainer state: {checkpoint_state_dir(path)}")
     return replace(config, resume_from_checkpoint=path)
 

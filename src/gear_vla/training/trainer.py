@@ -19,6 +19,7 @@ import torch
 from torch import nn
 
 from gear_vla.models.gear_vla_config import GearVLAConfig
+from gear_vla.policies.robot_adapters import get_robot_adapter
 from gear_vla.shared.logging import configure_training_logging, log_training_progress
 from gear_vla.shared.types import Observation, TrainingBatch, TrainingTargets
 from gear_vla.transforms import move_to_device
@@ -299,6 +300,7 @@ class Trainer:
             model=self.model,
             model_config=config.model,
             norm_stats=self.data_loader.norm_stats,
+            asset_id=get_robot_adapter(config.data.robot).kind,
             optimizer=self.optimizer,
             scheduler=self.scheduler,
             parallel_runtime=self.parallel_runtime,

@@ -9,6 +9,8 @@ import pytest
 import torch
 from torch.utils.data import IterableDataset
 
+from gear_vla.models.checkpoint import VlaCheckpoint
+
 from gear_vla.models.gear_vla_config import GearVLAConfig
 from gear_vla.models.model import create_model
 from gear_vla.policies.policy_config import PolicyConfig
@@ -162,13 +164,7 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
 
     assert result.global_step == 2
     assert result.checkpoint_path.is_file()
-    assert sorted(
-        path.name
-        for path in (config.checkpoint_dir / "checkpoints").glob("step-*.pt")
-    ) == [
-        "step-000001.pt",
-        "step-000002.pt",
-    ]
+    assert sorted(path.parent.name for path in config.checkpoint_dir.glob("*/model.safetensors")) == ["1", "2"]
     assert model.action_scale.item() != 1.0
     records = [
         json.loads(line)
@@ -202,11 +198,17 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
 
     resume_path = result.checkpoint_path
     if legacy_resume:
-        payload = torch.load(resume_path, weights_only=True)
-        del payload["contract"]["global_step"]
-        legacy_path = resume_path.with_name("step-000002-epoch-00-loss=inf.pt")
-        torch.save(payload, legacy_path)
-        shutil.copytree(checkpoint_state_dir(resume_path), checkpoint_state_dir(legacy_path))
+        loaded = VlaCheckpoint.open(resume_path)
+        contract = dict(loaded.contract)
+        del contract["global_step"]
+        legacy_path = config.checkpoint_dir / "checkpoints/step-000002-epoch-00-loss=inf.pt"
+        VlaCheckpoint.save(legacy_path, contract=contract, model_state=loaded.model_state)
+        old_state = checkpoint_state_dir(legacy_path)
+        old_state.mkdir()
+        metadata = torch.load(resume_path.parent / "metadata.pt", weights_only=True)
+        metadata["optimizer"] = torch.load(resume_path.parent / "optimizer.pt", weights_only=True)
+        torch.save(metadata, old_state / "trainer_state.pt")
+        shutil.copyfile(resume_path.parent / "tracker_state.json", old_state / "tracker_state.json")
         resume_path = legacy_path
     monkeypatch.setattr(train_script, "get_config", lambda _: config)
     resume_args = ["--resume-from", str(resume_path)] if legacy_resume else ["--resume-step", "2"]
@@ -227,9 +229,9 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
     resumed_result = resumed_trainer.train()
 
     assert resumed_result.global_step == 3
-    assert resumed_result.checkpoint_path.name == "step-000003.pt"
+    assert resumed_result.checkpoint_path == resumed_config.checkpoint_dir / "3/model.safetensors"
     trainer_state = torch.load(
-        checkpoint_state_dir(resumed_result.checkpoint_path) / "trainer_state.pt",
+        checkpoint_state_dir(resumed_result.checkpoint_path) / "metadata.pt",
         weights_only=True,
     )["trainer_state"]
     assert trainer_state["per_rank"] == [

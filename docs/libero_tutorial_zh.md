@@ -14,9 +14,9 @@ GEAR-VLA-9B 提供视觉语言骨干。部署还需要最终策略权重和同�
 | --- | --- |
 | 9B 骨干和 tokenizer | `checkpoints/gear_vla_9b/` |
 | 最终评测策略的权重目录 | `checkpoints/gear_vla_libero/` |
-| 与该策略配套的归一化统计 | `checkpoints/gear_vla_libero/norm_stats.json` |
+| 与该策略配套的归一化统计 | `checkpoints/gear_vla_libero/assets/libero/norm_stats.json` |
 
-安装依赖并下载骨干。将最终策略的 `model.safetensors.index.json`、全部分片和配套统计放进权重目录，运行最后一行启动服务。单文件权重 `model.safetensors` 或 `model.pt` 也可以使用同一条命令。
+安装依赖并下载骨干。把最终策略的 `model.safetensors` 和统计文件按表中的位置放好，运行最后一行启动服务。
 
 ```bash
 python -m pip install -e .
@@ -50,7 +50,7 @@ examples/libero/run_all_suites.sh
 
 ## 使用自己的数据微调
 
-通用配方使用 CUDA、bfloat16 和 DeepSpeed ZeRO-1。除了 9B 骨干，还要准备起始策略 `checkpoints/gear_vla_base/model.pt` 和用于生成潜在动作训练目标的 `artifacts/lapa/tokenizer.ckpt`。这两项目前需要自行提供。[输入清单](../configs/artifact_manifest.yaml)
+通用配方使用 CUDA、bfloat16 和 DeepSpeed ZeRO-1。将 GEAR-VLA Base 放在 `checkpoints/gear_vla_base/model.safetensors`，将生成潜在动作训练目标所需的 LAPA tokenizer 放在 `artifacts/lapa/tokenizer.ckpt`。[训练输入清单](../configs/artifact_manifest.yaml)
 
 将示范数据放在 `data/libero_abs_rlds/`。每套任务应有 TFDS 的 `train` 划分、`dataset_info.json` 和 TFRecord 分片。每步包含外部和腕部两幅 RGB 图像、8 维实测状态、7 维绝对位姿指令，以及本步或本回合的语言指令。使用增量动作记录时，应先按控制器坐标系转换成绝对目标。[字段定义与目录示例](../examples/libero/README.md#1-prepare-the-training-inputs)
 
@@ -58,13 +58,13 @@ examples/libero/run_all_suites.sh
 
 ```bash
 python -m pip install -e ".[rlds,distributed]"
-python scripts/compute_norm_stats.py --config gear_vla_libero_finetune
+python scripts/compute_norm_stats.py --config gear_vla_libero
 examples/libero/run_post_training.sh
 ```
 
 统计命令和训练读取同一份配方。自定义数据集时，将 `--config` 换成自己的训练 YAML，并在其中设置数据目录、任务子集和 `data.norm_stats` 输出文件。仓库的五份专项配方各训练一套任务，按 `data.norm_stats_subsets` 共用五套数据计算的参考统计。
 
-联合训练和五个单套配方均从第 270000 步的策略初始化。把 `model.safetensors.index.json` 和 13 个分片放进 `checkpoints/libero-warm-start/`，就可以用下面的命令训练 Spatial。权重放在其他位置时，可用 `GEAR_VLA_WARM_START` 指定目录或原有的 `.pt` 文件。
+所有 LIBERO 配方都从 GEAR-VLA Base 开始微调。训练单套任务时，选对应的配方即可。例如，下面的命令微调 Spatial。
 
 ```bash
 examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial
@@ -77,10 +77,10 @@ examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial
 在模型服务器上准备好 9B 骨干。从仓库根目录运行这一行，即可部署通用配方保存的第 5000 步权重。
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero_finetune --run-dir runs/gear_vla_libero_finetune --step 5000
+python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero --step 5000
 ```
 
-服务从训练目录读取 `checkpoints/step-005000.pt` 和配套的 `norm_stats.json`，默认监听 7000 端口。换机器时，把这两个文件按原目录结构一起复制过去。省略 `--step 5000` 会加载训练器保存的 `checkpoints/latest-checkpoint.pt`。
+服务读取 `5000/model.safetensors` 和 `5000/assets/libero/norm_stats.json`，默认监听 7000 端口。换机器部署时，把这两个文件按原目录结构一起复制过去。省略 `--step 5000` 会加载已保存的最大步数。
 
 在第二个终端安装轻量客户端后，发送一次测试观测。
 
@@ -93,7 +93,7 @@ python examples/libero/client.py
 
 ## 恢复训练
 
-继续原训练时，保留与权重配套的 `step-005000.state/` 目录，使用原来的优化器、并行布局和配方。
+继续原训练时，保留完整的 `5000/` 目录，使用原来的优化器、并行布局和配方。旧版 `.pt` 权重仍可配合同名 `.state/` 目录续训。
 
 ```bash
 examples/libero/run_post_training.sh --resume-step 5000

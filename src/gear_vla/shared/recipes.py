@@ -8,7 +8,8 @@ from pathlib import Path
 
 _LEGACY_NAMES = {
     "libero_stage1": "gear_vla_libero_align",
-    "libero_stage2": "gear_vla_libero_finetune",
+    "libero_stage2": "gear_vla_libero",
+    "gear_vla_libero_finetune": "gear_vla_libero",
     "libero_stage2_flow_only": "gear_vla_libero_joint",
     "libero_stage2_flow_only_libero90": "gear_vla_libero_90",
     "libero_stage2_flow_only_libero_spatial_drop40": "gear_vla_libero_spatial",
@@ -44,6 +45,10 @@ def resolve_recipe(value: str | Path, *, groups: tuple[str, ...]) -> Path:
             candidate = root / group / (path.name + ".yaml")
             if candidate.is_file():
                 return candidate.resolve()
+            if path.name in _LEGACY_NAMES:
+                renamed = root / group / (_LEGACY_NAMES[path.name] + ".yaml")
+                if renamed.is_file():
+                    return renamed.resolve()
     raise FileNotFoundError(f"Unknown {'/'.join(groups)} recipe: {value}")
 
 
