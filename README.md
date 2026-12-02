@@ -14,7 +14,7 @@ GEAR-VLA combines a vision-language backbone with multi-view 3D features and a f
 
 | Model | Use | Weights |
 | --- | --- | --- |
-| GEAR-VLA Base | Pretrained vision-language-action policy for fine-tuning | `gear_vla_base/` · [Hugging Face file list](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main) |
+| GEAR-VLA Base | Pretrained vision-language-action policy for fine-tuning | [Hugging Face](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main/gear_vla_base) |
 | GEAR-VLA-LIBERO | Fine-tuned policy for inference on all five LIBERO suites | Evaluated weights and paired statistics pending release |
 
 The LIBERO policy uses two camera views and an end-effector state to predict a one-second action chunk at 30 Hz. The simulator client executes the first 15 actions before requesting a new prediction. See the [LIBERO example](examples/libero/README.md) for artifact paths and the observation format.
@@ -65,6 +65,7 @@ policy = create_trained_policy(
 The `gear_vla_libero` preset fine-tunes GEAR-VLA Base on robot demonstrations. Prepare the Base weights, absolute-pose RLDS demonstrations, and the LAPA tokenizer. Then compute normalization statistics and start the eight-GPU recipe. [Step-by-step fine-tuning guide](examples/libero/README.md#fine-tune)
 
 ```bash
+hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/config.json --local-dir checkpoints
 python scripts/compute_norm_stats.py --config gear_vla_libero
 examples/libero/run_post_training.sh
 ```

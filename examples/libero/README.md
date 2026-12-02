@@ -85,7 +85,7 @@ python -m pip install -e ".[rlds,distributed]"
 
 The [artifact manifest](../../configs/artifact_manifest.yaml) lists the Base weight checksum and the inputs for each workflow.
 
-The Base release uses the `gear_vla_base/` directory in the [Hugging Face repository](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main). Once the files appear there, download the weights and configuration from your GEAR-VLA checkout.
+Run the following command from your GEAR-VLA checkout to download the Base weights and configuration. [GEAR-VLA Base files](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main/gear_vla_base)
 
 ```bash
 hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/config.json --local-dir checkpoints

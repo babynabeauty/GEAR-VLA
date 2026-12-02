@@ -30,6 +30,7 @@ artifacts:
     description: GEAR-VLA Base, the pretrained policy for fine-tuning.
     training_step: 270000
     source_url: https://huggingface.co/yuanzhang/GEAR-VLA
+    revision: 976982873bc2a9b9de10896e8706929f3fc87f92
     path_in_repo: gear_vla_base/model.safetensors
     sha256: 5a92b028678e45ba06121a579f9a03473ea37999c67ac3b04710e7e24a0506e5
   lapa_dual:

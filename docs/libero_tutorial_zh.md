@@ -52,7 +52,7 @@ examples/libero/run_all_suites.sh
 
 通用配方使用 CUDA、bfloat16 和 DeepSpeed ZeRO-1。将 GEAR-VLA Base 放在 `checkpoints/gear_vla_base/model.safetensors`，将生成潜在动作训练目标所需的 LAPA tokenizer 放在 `artifacts/lapa/tokenizer.ckpt`。[训练输入清单](../configs/artifact_manifest.yaml)
 
-在 [Hugging Face 文件列表](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main) 看到 `gear_vla_base/` 后，从代码仓库根目录运行下面这条命令即可下载 Base 权重和配置。
+在代码仓库根目录运行下面的命令，下载 Base 权重和配置。[Hugging Face 权重目录](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main/gear_vla_base)
 
 ```bash
 hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/config.json --local-dir checkpoints
