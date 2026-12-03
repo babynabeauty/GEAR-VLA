@@ -37,10 +37,10 @@ The client prints `(30, 7)`. Each of the 30 predictions specifies target XYZ, a 
 
 ## Run in the simulator
 
-For a checkpoint trained with the LIBERO recipe, select the matching LIBERO preset. The trainer stores the statistics under `assets/libero/norm_stats.json` in each checkpoint. The server returns `(15, 7)` so the client can execute 15 actions before replanning. [LIBERO training and evaluation scripts](../examples/libero/README.md#run-the-evaluation)
+Select the evaluation script for the suite you trained. With `--serve`, it loads the latest checkpoint from that suite’s run and the statistics under `assets/libero/norm_stats.json`. The server returns `(15, 7)` so the client can execute 15 actions before replanning. For Spatial, run this command on the model host. [Scripts for all five suites](../examples/libero/README.md#suite-scripts)
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero
+examples/libero/spatial/evaluate.sh --serve
 ```
 
-From a second terminal, use `python examples/libero/client.py` to check one observation or `examples/libero/run_all_suites.sh` to run the prepared simulator. For SPPRO recordings, the [offline example](../examples/sppro/README.md) accepts a saved observation.
+From the prepared simulator, run `examples/libero/spatial/evaluate.sh` to evaluate Spatial. To check a single observation, run `python examples/libero/client.py`. [Simulator setup](../examples/libero/README.md#run-the-evaluation) · [SPPRO offline inference](../examples/sppro/README.md)

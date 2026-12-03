@@ -34,6 +34,7 @@ esac
 if (( $# )) && [[ $1 != -* ]]; then
   preset=$1
   shift
+  usage="Train with $preset. Use --resume-step STEP or --resume-from FILE to resume."
 fi
 for arg in "$@"; do
   if [[ $arg == --help || $arg == -h ]]; then

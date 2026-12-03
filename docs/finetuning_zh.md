@@ -64,26 +64,40 @@ python examples/custom_robot/client.py
 
 ## 运行评测
 
-**在 LIBERO 上微调。** 准备好 Base、双帧 LAPA tokenizer 和 `data/libero_abs_rlds/` 下五套绝对位姿 RLDS 示范。用训练机执行下面两条命令。[示范字段和目录](../examples/libero/README.md#1-prepare-the-training-inputs) · [微调启动脚本](../examples/libero/run_post_training.sh)
+每套有自己的微调和评测脚本。选择同一行的两个脚本，就能在对应的套件上训练并评测自己的 checkpoint。
+
+| 套件 | 微调配置 | 微调脚本 | 评测脚本 |
+| --- | --- | --- | --- |
+| LIBERO-Spatial | `gear_vla_libero_spatial` | [spatial/finetune.sh](../examples/libero/spatial/finetune.sh) | [spatial/evaluate.sh](../examples/libero/spatial/evaluate.sh) |
+| LIBERO-Object | `gear_vla_libero_object` | [object/finetune.sh](../examples/libero/object/finetune.sh) | [object/evaluate.sh](../examples/libero/object/evaluate.sh) |
+| LIBERO-Goal | `gear_vla_libero_goal` | [goal/finetune.sh](../examples/libero/goal/finetune.sh) | [goal/evaluate.sh](../examples/libero/goal/evaluate.sh) |
+| LIBERO-Long | `gear_vla_libero_long` | [long/finetune.sh](../examples/libero/long/finetune.sh) | [long/evaluate.sh](../examples/libero/long/evaluate.sh) |
+| LIBERO-90 | `gear_vla_libero_90` | [90/finetune.sh](../examples/libero/90/finetune.sh) | [90/evaluate.sh](../examples/libero/90/evaluate.sh) |
+
+**训练机。** 准备 Base、双帧 LAPA tokenizer 和 `data/libero_abs_rlds/` 下五套绝对位姿示范。五套配置共用的归一化统计只需计算一次。以 Spatial 为例，第一条命令读取五套示范，第二条命令用 Spatial 的示范微调，结果写入 `runs/gear_vla_libero_spatial/`。[示范字段和目录](../examples/libero/README.md#1-prepare-the-training-inputs)
 
 ```bash
-python scripts/compute_norm_stats.py --config gear_vla_libero
-examples/libero/run_post_training.sh
+python scripts/compute_norm_stats.py --config gear_vla_libero_spatial
+examples/libero/spatial/finetune.sh
 ```
 
-**启动自己的 LIBERO 策略。** 训练保存 checkpoint 后，保持模型服务运行。服务会加载该步的 `assets/libero/norm_stats.json`。
+**模型机。** 训练保存 checkpoint 后，使用同一套件的评测脚本加 `--serve`。它会加载该套件最近一次保存的训练步和随权重保存的统计量。用 `--step 5000` 可以选定某一步，用 `--checkpoint` 加目录名可以加载复制到其他位置的 checkpoint。保持这个终端运行。
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero
+examples/libero/spatial/evaluate.sh --serve
 ```
 
-**从模拟器发起评测。** 默认使用 OSMesa 无头渲染，Ubuntu 上需要系统库 `libosmesa6`。在 x86-64 Linux 上用 Python 3.10 完成一次环境安装，再运行两步连通性检查和五套评测。
+**模拟器。** 默认使用 OSMesa 无头渲染，Ubuntu 上需要系统库 `libosmesa6`。在 x86-64 Linux 上用 Python 3.10 完成一次环境安装。
 
 ```bash
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git ../LIBERO
 examples/libero/setup.sh ../LIBERO
-examples/libero/run_evaluation.sh smoke
-examples/libero/run_all_suites.sh
 ```
 
-默认连接本机 7000 端口。跨机器时，把模型机地址作为 `run_all_suites.sh` 的第一个参数。每个任务运行一个回合，种子为 7，本次 checkpoint 的结果写入 `runs/libero_eval/summary.json`。[评测脚本](../examples/libero/run_all_suites.sh) · [项目报告的成绩](libero_results.md)
+在第二个终端直接运行对应的评测脚本。下面的命令评测 Spatial 的十个任务。跨机器时，在命令末尾加 `--host` 和模型机地址。
+
+```bash
+examples/libero/spatial/evaluate.sh
+```
+
+每个任务默认运行一个回合，种子为 7。结果写入 `runs/libero/<套件 ID>/<时间戳>/summary.json`。Long 在模拟器里的套件 ID 是 `libero_10`。[项目报告的成绩](libero_results.md)

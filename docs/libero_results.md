@@ -15,7 +15,9 @@ The pooled success rate is 121 ÷ 130. The **mean across suites is 94.44%**, cal
 
 ## Run the evaluator
 
-Serve a checkpoint from your own LIBERO fine-tuning run and run the [five-suite evaluation](../examples/libero/README.md#run-the-evaluation). It writes results for that checkpoint under `runs/libero_eval/<suite>/` and a combined `runs/libero_eval/summary.json`. To recompute the summary from those per-suite results, run the following command.
+For a new fine-tuning run, use the evaluation script for its suite. It writes that suite’s results to `runs/libero/<suite>/<timestamp>/summary.json`. [Per-suite training and evaluation scripts](../examples/libero/README.md#suite-scripts)
+
+To evaluate one served checkpoint across all five suites, the batch evaluator writes records under `runs/libero_eval/<suite>/` and a combined `runs/libero_eval/summary.json`. Recompute that combined summary with the following command. [Single-checkpoint batch evaluator](../examples/libero/run_all_suites.sh)
 
 ```bash
 python examples/libero/summarize_results.py --run-root runs/libero_eval --require-libero-90

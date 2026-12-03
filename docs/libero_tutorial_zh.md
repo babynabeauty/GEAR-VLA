@@ -10,4 +10,4 @@
 
 ## 运行评测
 
-在 LIBERO 上微调并评测自己的 checkpoint。[LIBERO 训练与五套评测](finetuning_zh.md#运行评测)
+选择 Spatial、Object、Goal、Long 或 LIBERO-90 的微调和评测脚本。[各套件的脚本与用法](finetuning_zh.md#运行评测)

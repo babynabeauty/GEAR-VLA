@@ -1,6 +1,18 @@
 # LIBERO
 
-Fine-tune GEAR-VLA Base on LIBERO demonstrations and evaluate the checkpoint saved by your run. Run all commands from the GEAR-VLA repository root. The training launcher uses eight CUDA GPUs by default. The simulator setup targets x86-64 Linux with Python 3.10. [Training launcher](run_post_training.sh) · [Five-suite evaluation script](run_all_suites.sh) · [中文指南](../../docs/finetuning_zh.md#运行评测)
+Run these commands from the GEAR-VLA repository root. Fine-tuning uses eight CUDA GPUs by default. The simulator setup targets x86-64 Linux with Python 3.10. [中文指南](../../docs/finetuning_zh.md#运行评测)
+
+## Suite scripts
+
+Each training script fine-tunes Base on the named suite. Use its paired evaluation script with `--serve` on the model host and run it again on the simulator to evaluate that suite.
+
+| Suite | Training preset | Fine-tune | Evaluate |
+| --- | --- | --- | --- |
+| LIBERO-Spatial | `gear_vla_libero_spatial` | [spatial/finetune.sh](spatial/finetune.sh) | [spatial/evaluate.sh](spatial/evaluate.sh) |
+| LIBERO-Object | `gear_vla_libero_object` | [object/finetune.sh](object/finetune.sh) | [object/evaluate.sh](object/evaluate.sh) |
+| LIBERO-Goal | `gear_vla_libero_goal` | [goal/finetune.sh](goal/finetune.sh) | [goal/evaluate.sh](goal/evaluate.sh) |
+| LIBERO-Long | `gear_vla_libero_long` | [long/finetune.sh](long/finetune.sh) | [long/evaluate.sh](long/evaluate.sh) |
+| LIBERO-90 | `gear_vla_libero_90` | [90/finetune.sh](90/finetune.sh) | [90/evaluate.sh](90/evaluate.sh) |
 
 ## Fine-tune
 
@@ -17,25 +29,25 @@ hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/con
 | LIBERO demonstrations | `data/libero_abs_rlds/` | Absolute-pose TFDS/RLDS episodes with a `train` split. Each suite directory contains `dataset_info.json` and TFRecord shards, for example `libero_spatial/1.0.0/`. |
 | Frozen LAPA tokenizer | `artifacts/lapa/tokenizer.ckpt` | The compatible dual-frame tokenizer used to generate latent-action training targets. Supply it separately. |
 
-The general recipe selects `libero_spatial`, `libero_object`, `libero_goal`, `libero_10`, and `libero_90`. Each step provides `observation.image` and `observation.wrist_image`, reached state (XYZ, rotation vector, two finger positions), a seven-value absolute action (XYZ, rotation vector, gripper command), and `language_instruction` at step or episode level. Convert delta commands to absolute controller targets before using this adapter. The public GEAR-VLA vision-language dataset contains question-answering and grounding examples. [LIBERO decoder](../../src/gear_vla/datasets/libero_rlds.py) · [Training preset](../../configs/stage2/gear_vla_libero.yaml)
+The suite directories are `libero_spatial`, `libero_object`, `libero_goal`, `libero_10` (Long), and `libero_90`. Each step provides `observation.image` and `observation.wrist_image`, reached state (XYZ, rotation vector, two finger positions), a seven-value absolute action (XYZ, rotation vector, gripper command), and `language_instruction` at step or episode level. Convert delta commands to absolute controller targets before using this adapter. [LIBERO decoder](../../src/gear_vla/datasets/libero_rlds.py) · [Training presets](../../configs/README.md#training)
 
 ### 2. Compute statistics and train
 
+Compute the shared statistics once with any suite preset. This reads demonstrations from all five suites and writes `artifacts/libero/norm_stats.json`. Then run your suite’s fine-tuning script. For Spatial, run these commands.
+
 ```bash
-python scripts/compute_norm_stats.py --config gear_vla_libero
-examples/libero/run_post_training.sh
+python scripts/compute_norm_stats.py --config gear_vla_libero_spatial
+examples/libero/spatial/finetune.sh
 ```
 
-The statistics command writes `artifacts/libero/norm_stats.json` using the recipe's 20 Hz demonstrations and 30 Hz model targets. The first saved checkpoint is `runs/gear_vla_libero/5000/model.safetensors` with its own `assets/libero/norm_stats.json`. To train a single suite, use a preset such as `examples/libero/run_post_training.sh stage2 gear_vla_libero_spatial`. The supplied single-suite presets share statistics computed across all five suites. [Training presets](../../configs/README.md#training)
-
-Resume an interrupted run with `examples/libero/run_post_training.sh --resume-step 5000` and its complete numbered training directory.
+Spatial trains on `libero_spatial` and writes its first weights to `runs/gear_vla_libero_spatial/5000/model.safetensors` with `assets/libero/norm_stats.json` alongside them. Each suite has its own run directory under `runs/<training preset>/`. Resume from a saved step with `examples/libero/spatial/finetune.sh --resume-step 5000`.
 
 ## Run the evaluation
 
-**Model host.** Once training has saved a step, serve your own checkpoint. The server loads the latest saved step and its statistics. Append `--step 5000` to select that step.
+**Model host.** Run the evaluation script from the same row as your training script with `--serve`. It loads the latest saved step from that suite’s run directory and the statistics bundled with it. Append `--step 5000` to select a step or `--checkpoint` followed by the directory of a copied checkpoint. For Spatial, start the server and keep it running.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero
+examples/libero/spatial/evaluate.sh --serve
 ```
 
 **Simulator host, once.** The launcher defaults to headless OSMesa rendering. On Ubuntu, install the `libosmesa6` system package if it is missing. Then prepare the LIBERO checkout and its Python environment. Rerun setup after moving the checkout to regenerate local asset paths. [MuJoCo rendering backends](https://mujoco.readthedocs.io/en/latest/programming/rendering.html)
@@ -45,14 +57,13 @@ git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git ../LIBERO
 examples/libero/setup.sh ../LIBERO
 ```
 
-**Simulator host, each evaluation.** Keep the model server running. The first command checks the connection with a two-step rollout. The second runs all five suites.
+**Simulator host, each evaluation.** Run that suite’s evaluation script in a second terminal. For Spatial, this runs its ten tasks.
 
 ```bash
-examples/libero/run_evaluation.sh smoke
-examples/libero/run_all_suites.sh
+examples/libero/spatial/evaluate.sh
 ```
 
-The scripts connect to `127.0.0.1:7000` by default. On separate hosts, append `--host model-host` to the smoke command and pass the model hostname as the first argument to `run_all_suites.sh`. The full evaluation runs one rollout per task with seed 7 and writes per-suite records and `runs/libero_eval/summary.json` for the served checkpoint. [Reported benchmark results](../../docs/libero_results.md)
+The default server is `127.0.0.1:7000`. On separate hosts, append `--host model-host` to the simulator command. Each evaluation runs one rollout per task with seed 7 and saves `episodes.jsonl` and `summary.json` under `runs/libero/<suite>/<timestamp>/`. Long uses the simulator ID `libero_10`. [Reported benchmark results](../../docs/libero_results.md)
 
 ## Try training and inference on CPU
 

@@ -6,7 +6,7 @@
 
 GEAR-VLA combines a vision-language backbone with multi-view 3D features and a flow-matching action expert. This repository provides PyTorch code for policy fine-tuning, serving, and evaluation on LIBERO.
 
-[Fine-tune on your own robot data](examples/custom_robot/README.md) · [Deploy your checkpoint](docs/remote_inference.md) · [LIBERO scripts](examples/libero/README.md) · [中文微调与部署指南](docs/finetuning_zh.md)
+[Fine-tune on your own robot data](examples/custom_robot/README.md) · [Deploy your checkpoint](docs/remote_inference.md) · [LIBERO scripts](examples/libero/README.md#suite-scripts) · [中文微调与部署指南](docs/finetuning_zh.md)
 
 ![GEAR-VLA connects the 2D and 3D vision encoders to the language model and the action expert.](https://huggingface.co/yuanzhang/GEAR-VLA/resolve/fef3809caab42dd736515354b355495459768763/images/gear-vla-overview.png)
 
@@ -64,14 +64,17 @@ python examples/custom_robot/client.py
 
 ## Fine-tune on LIBERO
 
-With Base and the tokenizer prepared, place absolute-pose demonstrations under `data/libero_abs_rlds/`. Compute their statistics, then launch fine-tuning with `gear_vla_libero`. [Training inputs](examples/libero/README.md#fine-tune) · [Training script](examples/libero/run_post_training.sh)
+Choose a suite to fine-tune GEAR-VLA Base and evaluate your checkpoint. The five presets share one normalization file computed from the demonstrations. [Prepare the training inputs](examples/libero/README.md#fine-tune)
 
-```bash
-python scripts/compute_norm_stats.py --config gear_vla_libero
-examples/libero/run_post_training.sh
-```
+| Suite | Training preset | Fine-tune | Evaluate |
+| --- | --- | --- | --- |
+| LIBERO-Spatial | `gear_vla_libero_spatial` | [spatial/finetune.sh](examples/libero/spatial/finetune.sh) | [spatial/evaluate.sh](examples/libero/spatial/evaluate.sh) |
+| LIBERO-Object | `gear_vla_libero_object` | [object/finetune.sh](examples/libero/object/finetune.sh) | [object/evaluate.sh](examples/libero/object/evaluate.sh) |
+| LIBERO-Goal | `gear_vla_libero_goal` | [goal/finetune.sh](examples/libero/goal/finetune.sh) | [goal/evaluate.sh](examples/libero/goal/evaluate.sh) |
+| LIBERO-Long | `gear_vla_libero_long` | [long/finetune.sh](examples/libero/long/finetune.sh) | [long/evaluate.sh](examples/libero/long/evaluate.sh) |
+| LIBERO-90 | `gear_vla_libero_90` | [90/finetune.sh](examples/libero/90/finetune.sh) | [90/evaluate.sh](examples/libero/90/evaluate.sh) |
 
-Serve that run with `python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero`. On the prepared simulator host, run `examples/libero/run_all_suites.sh` to evaluate your checkpoint across all five suites. Results are written to `runs/libero_eval/summary.json`. [Simulator setup](examples/libero/README.md#run-the-evaluation) · [Five-suite evaluation script](examples/libero/run_all_suites.sh)
+Run the suite’s evaluation script with `--serve` to load its latest checkpoint. Run the same script in a second terminal to evaluate that suite. If the simulator is on a separate machine, add `--host model-host` to the simulator command. [Simulator setup and example commands](examples/libero/README.md#run-the-evaluation)
 
 ## Evaluation
 
