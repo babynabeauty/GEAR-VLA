@@ -8,7 +8,6 @@ import websockets.sync.client
 
 from .serialization import Packer, unpackb
 
-
 _METADATA_ALIASES = {
     "policy": {"iflybot_libero_eef_v1": "gear_vla_libero", "iflybot_vlm": "gear_vla_vlm"},
     "checkpoint_format": {"iflybot-vla-target-v3": "gear-vla-policy-v3"},

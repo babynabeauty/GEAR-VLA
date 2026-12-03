@@ -10,8 +10,8 @@ import torch
 from gear_vla.models.model import create_observation
 from gear_vla.shared.types import Observation, TrainingBatch
 from gear_vla.training.data_loader import (
-    _TrainingRecordTransformer,
     _collate_training_batches,
+    _TrainingRecordTransformer,
 )
 
 

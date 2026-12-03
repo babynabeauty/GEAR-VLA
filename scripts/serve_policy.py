@@ -23,7 +23,7 @@ from gear_vla.shared.assets import (
     content_hash,
     file_sha256,
 )
-from gear_vla.shared.paths import run_checkpoint
+from gear_vla.shared.paths import experiment_directory, run_checkpoint
 
 
 def _normalization_artifact_hash(path: str | Path) -> str:
@@ -128,19 +128,27 @@ def main() -> None:
         help="Saved step in --run-dir. Defaults to the latest checkpoint.",
     )
     parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--exp-name", help="Select a named experiment under --run-dir.")
     parser.add_argument("--port", type=int, default=7000)
+    parser.add_argument("--legacy-stats", action="store_true", help="Use the adapter's old statistics layout for a known legacy checkpoint.")
     args = parser.parse_args()
 
     if args.step is not None and (args.run_dir is None or args.step < 0):
         parser.error("--step requires --run-dir and a nonnegative step number.")
+    if args.exp_name is not None and args.run_dir is None:
+        parser.error("--exp-name requires --run-dir.")
     config = get_policy_config(args.config)
+    if args.legacy_stats:
+        config = replace(config, allow_legacy_stats=True)
     requested = args.checkpoint
     latest_stat = None
     if args.run_dir is not None:
         run_dir = args.run_dir.expanduser()
         try:
+            if args.exp_name is not None:
+                run_dir = experiment_directory(run_dir, args.exp_name)
             requested = run_checkpoint(run_dir, args.step)
-        except FileNotFoundError as error:
+        except (FileNotFoundError, ValueError) as error:
             parser.error(str(error))
         if not requested.is_file():
             parser.error(f"Training run file not found: {requested}")
@@ -154,7 +162,7 @@ def main() -> None:
         parser.error(str(error))
     stats_path = policy_normalization_path(config, checkpoint_path)
     if not stats_path.is_file():
-        parser.error(f"Normalization file not found: {stats_path}")
+        parser.error(f"Copy the normalization statistics saved with this checkpoint to {stats_path}")
     config = replace(config, normalization_path=str(stats_path))
     policy = create_trained_policy(
         config=config,

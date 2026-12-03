@@ -1,16 +1,25 @@
 import os
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
-import yaml
 
-from examples.libero.evaluate import parse_args
+from examples.libero.evaluate import evaluate, parse_args
 from gear_vla.policies.policy_config import get_policy_config, parse_robot_config
-
+from gear_vla.shared.recipes import read_recipe
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize("filename", ["episodes.jsonl", "summary.json"])
+def test_evaluation_rejects_a_used_directory_before_connecting(tmp_path, filename):
+    saved = tmp_path / filename
+    saved.write_text("previous run")
+    config = parse_args(["--suite", "libero_spatial", "--output-dir", str(tmp_path)])
+    with pytest.raises(FileExistsError, match="new --output-dir"):
+        evaluate(config)
+    assert saved.read_text() == "previous run"
 
 
 @pytest.fixture(scope="module")
@@ -48,7 +57,7 @@ def launch(tmp_path_factory):
 @pytest.mark.parametrize("name", ["spatial", "object", "goal", "long", "90"])
 def test_suite_launches_its_training_checkpoint_and_benchmark(launch, name):
     preset = f"gear_vla_libero_{name}"
-    recipe = yaml.safe_load((ROOT / "configs/stage2" / f"{preset}.yaml").read_text(encoding="utf-8"))
+    recipe = read_recipe(ROOT / "configs/stage2" / f"{preset}.yaml")
     training = launch(f"{name}/finetune.sh", "--resume-step", "5000")
     assert training[training.index("scripts/train.py"):] == [
         "scripts/train.py", "--config", preset, "--resume-step", "5000",
@@ -58,7 +67,7 @@ def test_suite_launches_its_training_checkpoint_and_benchmark(launch, name):
     serving = launch(script, "--serve", "--step", "5000")
     assert serving[0] == "scripts/serve_policy.py"
     policy_preset = serving[serving.index("--config") + 1]
-    assert policy_preset == "gear_vla_libero"
+    assert policy_preset == preset
     assert get_policy_config(policy_preset).robot == parse_robot_config(recipe["data"]["robot"])
     assert serving[serving.index("--run-dir") + 1] == recipe["checkpoint_dir"] == f"runs/{preset}"
     assert serving[serving.index("--step") + 1] == "5000"

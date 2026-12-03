@@ -20,6 +20,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
+    "filelock>=3.12",
     "einops>=0.7",
     "huggingface-hub>=0.23",
     "msgpack>=1.0",
@@ -47,6 +48,7 @@ Models = "https://huggingface.co/yuanzhang/GEAR-VLA"
 
 [project.optional-dependencies]
 rlds = [
+    "h5py>=3.8,<4",
     "tensorflow>=2.15,<2.17",
     "tensorflow-datasets>=4.9,<5",
     # TF 2.15/2.16 uses protobuf <5. Metadata 1.21 imports the newer runtime API.
@@ -65,6 +67,8 @@ distributed = [
     "deepspeed>=0.16,<0.17",
 ]
 dev = [
+    # The test suite exercises HDF5 to RLDS conversion and normalization.
+    "gear-vla[rlds]",
     "build>=1.2,<2",
     "imageio>=2.34,<3",
     "pytest>=8,<9",
@@ -90,7 +94,7 @@ gear_vla = [
 [tool.setuptools.data-files]
 "share/gear-vla/configs/policy" = ["configs/policy/gear_vla_*.yaml"]
 "share/gear-vla/configs/stage1" = ["configs/stage1/gear_vla_*.yaml"]
-"share/gear-vla/configs/stage2" = ["configs/stage2/gear_vla_*.yaml"]
+"share/gear-vla/configs/stage2" = ["configs/stage2/gear_vla_*.yaml", "configs/stage2/_libero_suite.yaml"]
 "share/gear-vla/examples/custom_robot" = [
     "examples/custom_robot/*.yaml", "examples/custom_robot/*.py", "examples/custom_robot/README.md",
 ]
@@ -135,5 +139,12 @@ extend-exclude = [
 ]
 
 [tool.ruff.lint]
-# Start with correctness checks; broad style changes to research code are separate.
-select = ["E9", "F63", "F7", "F82"]
+select = ["E9", "F63", "F7", "F82", "F401", "I", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+# Preserve upstream source and its recorded hashes. Correctness checks still apply.
+"src/gear_vla/models/action_tokenizer/lapa/*.py" = ["I", "N", "F401"]
+"src/gear_vla/models/iflybot_vlm/modeling/{configuration_intern_vit,configuration_internvl_chat,conversation,modeling_intern_vit,modeling_internvl_chat}.py" = ["I", "N", "F401"]
+"src/gear_vla/serving/{serialization,websocket_policy_server}.py" = ["I", "N", "F401"]
+"packages/gear-vla-client/src/gear_vla_client/serialization.py" = ["I", "N", "F401"]
+"examples/libero/{evaluate,runtime_environment}.py" = ["I", "N", "F401"]

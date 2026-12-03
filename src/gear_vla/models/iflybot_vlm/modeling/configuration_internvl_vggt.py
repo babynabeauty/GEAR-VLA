@@ -8,7 +8,7 @@ from .configuration_internvl_chat import InternVLChatConfig
 # Explicit transitive dependencies for Transformers dynamic-module loading.
 # These imports are parsed by transformers when copying trusted remote code.
 if False:
-    from .configuration_intern_vit import InternVisionConfig
+    from .configuration_intern_vit import InternVisionConfig  # noqa: F401
 
 
 class InternVLVGGTConfig(InternVLChatConfig):

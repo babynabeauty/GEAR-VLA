@@ -11,17 +11,17 @@ from gear_vla.models.checkpoint import VlaCheckpoint
 from gear_vla.models.gear_vla_config import GearVLAConfig
 from gear_vla.models.model import create_model
 from gear_vla.policies.sppro_policy import SPPROPolicyConfig
+from gear_vla.training.checkpoints import save_model_checkpoint
 from gear_vla.training.config import (
     DataConfig,
     DataLoaderConfig,
     OptimizerConfig,
     RldsSourceConfig,
-    TrainConfig,
     TrackingConfig,
     TrainableModulesConfig,
+    TrainConfig,
     WeightLoaderConfig,
 )
-from gear_vla.training.checkpoints import save_model_checkpoint
 from gear_vla.training.data_loader import create_data_loader
 from gear_vla.training.trainer import create_trainer
 

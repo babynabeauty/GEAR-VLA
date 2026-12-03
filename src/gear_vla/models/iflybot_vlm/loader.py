@@ -25,7 +25,6 @@ from gear_vla.models.iflybot_vlm.state_context import (
     ensure_state_context_token,
 )
 
-
 IFLYBOT_VOCAB_SIZE = 151674
 IFLYBOT_FIXED_TOKEN_IDS = {
     "<|im_start|>": 151644,

@@ -6,10 +6,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
-
 
 SUITE_TASK_COUNTS = {
     "libero_spatial": 10,

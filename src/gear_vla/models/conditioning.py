@@ -21,7 +21,6 @@ from gear_vla.models.iflybot_vlm.loader import (
 from gear_vla.models.iflybot_vlm.token_spans import TokenSpans
 from gear_vla.models.state_projector import GearStateProjector
 
-
 _MEANINGLESS_TOKEN_ID = 152064
 
 

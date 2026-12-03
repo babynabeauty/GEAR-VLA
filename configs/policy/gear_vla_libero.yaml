@@ -57,6 +57,7 @@ robot:
   action_horizon: 30
   model_action_frequency_hz: 30.0
   action_duration_seconds: 1.0
+asset_id: libero
 normalization_path: checkpoints/gear_vla_libero/assets/libero/norm_stats.json
 device: cuda
 precision: bf16

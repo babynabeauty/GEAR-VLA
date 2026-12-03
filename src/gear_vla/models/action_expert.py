@@ -1,9 +1,8 @@
 import math
 
 import torch
-from torch import nn
 from einops import rearrange
-
+from torch import nn
 
 DROP_STATE_INDEX = 1
 

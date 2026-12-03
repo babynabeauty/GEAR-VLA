@@ -4,13 +4,19 @@ from __future__ import annotations
 
 import os
 import re
-from pathlib import Path
-
+from pathlib import Path, PureWindowsPath
 
 _UNEXPANDED_VARIABLE = re.compile(r"\$(?:\{[^}]+\}|[A-Za-z_][A-Za-z0-9_]*)")
 
 WEIGHT_FILES = ("model.safetensors", "model.safetensors.index.json", "model.pt")
 BASE_MODEL = "checkpoints/gear_vla_base/model.safetensors"
+
+
+def experiment_directory(run: Path, name: str) -> Path:
+    if (not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]*", name) or name.isdigit()
+            or name.endswith(".") or name.lower() == "checkpoints" or PureWindowsPath(name).is_reserved()):
+        raise ValueError("--exp-name must be a portable, nonnumeric experiment name using letters, numbers, dots, underscores or hyphens.")
+    return run / name
 
 
 def _directory_weights(directory: Path) -> Path:

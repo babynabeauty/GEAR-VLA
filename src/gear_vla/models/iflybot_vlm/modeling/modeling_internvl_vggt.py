@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from typing import List, Optional, Tuple, Union
 
 import torch
-import torch.nn.functional as F
+import torch.nn.functional as F  # noqa: N812
 from torch import nn
 from torch.nn import CrossEntropyLoss
 from transformers import GenerationConfig
@@ -67,10 +67,10 @@ def _validate_visual_token_grid_contract(
 # Explicit transitive dependencies for Transformers dynamic-module loading.
 # modeling_internvl_chat.py depends on these sibling modules.
 if False:
-    from .configuration_intern_vit import InternVisionConfig
-    from .configuration_internvl_chat import InternVLChatConfig
-    from .conversation import Conversation
-    from .modeling_intern_vit import InternVisionModel
+    from .configuration_intern_vit import InternVisionConfig  # noqa: F401
+    from .configuration_internvl_chat import InternVLChatConfig  # noqa: F401
+    from .conversation import Conversation  # noqa: F401
+    from .modeling_intern_vit import InternVisionModel  # noqa: F401
 
 
 # VGGT LayerScale checkpoint compatibility.

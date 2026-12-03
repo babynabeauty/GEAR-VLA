@@ -15,6 +15,7 @@ GEAR-VLA combines a vision-language backbone with multi-view 3D features and a f
 | Model | Use | Weights |
 | --- | --- | --- |
 | GEAR-VLA Base (`gear_vla_base`) | Pretrained vision-language-action policy for fine-tuning | [Hugging Face](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main/gear_vla_base) |
+| GEAR-VLA-9B | Vision-language backbone, tokenizer and processor used by training and serving | [Hugging Face](https://huggingface.co/yuanzhang/GEAR-VLA/tree/fef3809caab42dd736515354b355495459768763) |
 
 ## Installation
 
@@ -28,6 +29,8 @@ python -m pip install -r requirements/vggt.txt
 ```
 
 For fine-tuning, also install `python -m pip install -e ".[rlds,distributed]"`. For a separate robot process, install the [lightweight client](packages/gear-vla-client/README.md).
+
+The recorded LIBERO training run used **8 × NVIDIA A800-SXM4 with 80 GB per GPU**, CUDA 12.4, PyTorch 2.6.0, bfloat16 and DeepSpeed ZeRO-3. These figures describe the training hardware. Peak memory and minimum inference memory have not been measured for this release. Demonstration conversion and normalization can run on CPU. [Training record](docs/libero_historical_run.json)
 
 Training and serving use the GEAR-VLA-9B vision-language backbone, tokenizer, and processor. Download the pinned backbone once.
 
@@ -64,7 +67,7 @@ python examples/custom_robot/client.py
 
 ## Fine-tune on LIBERO
 
-Choose a suite to fine-tune GEAR-VLA Base and evaluate your checkpoint. The five presets share one normalization file computed from the demonstrations. [Prepare the training inputs](examples/libero/README.md#fine-tune)
+Convert the official HDF5 demonstrations once, then choose a suite to fine-tune Base and evaluate your checkpoint. All five presets use statistics computed from the five demonstration suites. [Download and convert the demonstrations](examples/libero/README.md#1-prepare-the-training-inputs)
 
 | Suite | Training preset | Fine-tune | Evaluate |
 | --- | --- | --- | --- |

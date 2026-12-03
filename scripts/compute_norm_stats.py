@@ -4,11 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import json
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-import json
 from pathlib import Path
-import sys
 
 import yaml
 
@@ -22,7 +22,7 @@ from gear_vla.datasets.rlds_normalization import (
     write_rlds_normalization_artifact,
 )
 from gear_vla.shared.paths import resolve_path
-from gear_vla.shared.recipes import recipe_root, resolve_recipe
+from gear_vla.shared.recipes import read_recipe, recipe_root, resolve_recipe
 from gear_vla.shared.temporal import ActionTimebase
 
 
@@ -46,7 +46,7 @@ def _recipe_defaults(name: str | Path) -> dict[str, object]:
 
     path = resolve_recipe(name, groups=("stage1", "stage2"))
     root = recipe_root(path)
-    recipe = yaml.safe_load(path.read_text(encoding="utf-8"))
+    recipe = read_recipe(path)
     if not isinstance(recipe, Mapping) or not isinstance(recipe.get("data"), Mapping):
         raise ValueError(f"{path} must contain a training data section.")
     data = recipe["data"]

@@ -9,7 +9,6 @@ import numpy as np
 
 from gear_vla.shared.temporal import ActionTimebase, resample_pose_trajectory
 
-
 ARM_DIM = 10
 ACTION_DIM = 20
 JOINT_DIM = 14

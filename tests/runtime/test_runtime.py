@@ -5,7 +5,6 @@ import time
 from typing import Any, Mapping
 
 import pytest
-
 from gear_vla_client.runtime import (
     EnvironmentState,
     EpisodeEnded,

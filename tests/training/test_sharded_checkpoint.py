@@ -13,7 +13,10 @@ import torch
 from torch import nn
 
 from gear_vla.models.checkpoint import VlaCheckpoint
-from gear_vla.models.gear_vla_config import GEAR_VLA_STATE_PROJECTOR_NAMES, GearVLAConfig
+from gear_vla.models.gear_vla_config import (
+    GEAR_VLA_STATE_PROJECTOR_NAMES,
+    GearVLAConfig,
+)
 from gear_vla.models.model import create_model
 from gear_vla.policies.sppro_policy import SPPROPolicyConfig
 from gear_vla.training.checkpoints import (

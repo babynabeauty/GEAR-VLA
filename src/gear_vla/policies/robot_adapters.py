@@ -1,5 +1,7 @@
 """Built-in robot adapters and the public robot registry."""
 
+from . import libero_adapter as _libero_adapter  # noqa: F401
+from . import sppro_adapter as _sppro_adapter  # noqa: F401
 from .robot_adapter import (
     RobotAdapter,
     RobotInputs,
@@ -11,9 +13,6 @@ from .robot_adapter import (
     parse_robot_config,
     register_robot_adapter,
 )
-from . import libero_adapter as _libero_adapter
-from . import sppro_adapter as _sppro_adapter
-
 
 __all__ = [
     "RobotAdapter",

@@ -51,11 +51,11 @@ class FakeWandb:
         return self.run
 
     @staticmethod
-    def Image(value, *, caption=None):
+    def Image(value, *, caption=None):  # noqa: N802 - W&B API
         return {"image": value, "caption": caption}
 
     @staticmethod
-    def Histogram(value):
+    def Histogram(value):  # noqa: N802 - W&B API
         return {"histogram": value}
 
     class Artifact:

@@ -9,7 +9,6 @@ from typing import Any, Callable, Dict, List, Tuple
 import torch
 from transformers.generation.logits_process import LogitsProcessor, LogitsProcessorList
 
-
 CAUSAL_VQ_TOKEN_PREFIX = "<GEAR_VQ_ACTION_"
 LAPA_TOKEN_PREFIX = "<act_bin_"
 LATENT_ACTION_TOKEN_SUFFIX = ">"

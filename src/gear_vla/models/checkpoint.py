@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
-from pathlib import Path, PureWindowsPath
 import re
+from dataclasses import dataclass
+from pathlib import Path, PureWindowsPath
 from typing import Any, Mapping, Protocol
 
 import torch
@@ -17,7 +17,6 @@ from gear_vla.shared.assets import content_hash, file_sha256
 from gear_vla.shared.paths import checkpoint_file, is_weight_path
 
 from .gear_vla_config import GearVLAConfig
-
 
 VLA_CHECKPOINT_FORMAT = "gear-vla-policy-v3"
 _LEGACY_CHECKPOINT_FORMAT = "iflybot-vla-target-v3"

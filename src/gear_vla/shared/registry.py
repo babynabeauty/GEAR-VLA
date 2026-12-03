@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Generic, Iterator, TypeVar
 
-
 ValueT = TypeVar("ValueT")
 
 

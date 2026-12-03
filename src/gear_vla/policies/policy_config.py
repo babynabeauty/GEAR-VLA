@@ -5,12 +5,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from gear_vla.models.gear_vla_config import GearVLAConfig, resolve_model_config
 from gear_vla.shared.assets import NORM_STATS_NAME, validate_asset_id
 from gear_vla.shared.paths import checkpoint_file, is_weight_path, resolve_path
-from gear_vla.shared.recipes import recipe_root, resolve_recipe
+from gear_vla.shared.recipes import read_recipe, recipe_root, resolve_recipe
 
 from .robot_adapters import RobotPolicyConfig, get_robot_adapter, parse_robot_config
 
@@ -28,6 +26,7 @@ class PolicyConfig:
     replan_interval: int | None = None
     timeout_s: float = 10.0
     asset_id: str | None = None
+    allow_legacy_stats: bool = False
 
     def validate(self) -> None:
         self.model.validate()
@@ -67,7 +66,7 @@ class PolicyConfig:
 
 def get_policy_config(path: str | Path) -> PolicyConfig:
     config_path = resolve_recipe(path, groups=("policy",))
-    payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    payload = read_recipe(config_path)
     if not isinstance(payload, dict):
         raise TypeError("Policy config must contain a YAML mapping.")
     payload = dict(payload)
@@ -128,6 +127,8 @@ def policy_normalization_path(config: PolicyConfig, checkpoint: Path) -> Path:
     robot_kind = get_robot_adapter(config.robot).kind
     asset_id = config.asset_id or robot_kind
     validate_asset_id(asset_id)
+    if config.asset_id is not None and not config.allow_legacy_stats:
+        return assets / asset_id / NORM_STATS_NAME
     # Earlier training runs used the robot adapter name or the generic export directory.
     for candidate_id in dict.fromkeys((asset_id, robot_kind, "default")):
         candidate = assets / candidate_id / NORM_STATS_NAME

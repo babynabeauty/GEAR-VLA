@@ -18,8 +18,8 @@ from gear_vla.training.config import (
     DataLoaderConfig,
     OptimizerConfig,
     RldsSourceConfig,
-    TrainConfig,
     TrainableModulesConfig,
+    TrainConfig,
     WeightLoaderConfig,
 )
 from gear_vla.training.data_loader import create_data_loader

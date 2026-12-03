@@ -10,7 +10,6 @@ import torch
 from torch.utils.data import IterableDataset
 
 from gear_vla.models.checkpoint import VlaCheckpoint
-
 from gear_vla.models.gear_vla_config import GearVLAConfig
 from gear_vla.models.model import create_model
 from gear_vla.policies.policy_config import PolicyConfig
@@ -22,9 +21,9 @@ from gear_vla.training.config import (
     DataLoaderConfig,
     OptimizerConfig,
     RldsSourceConfig,
-    TrainConfig,
     TrackingConfig,
     TrainableModulesConfig,
+    TrainConfig,
     WeightLoaderConfig,
     validate_config,
 )
@@ -176,6 +175,16 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
         .splitlines()
     ]
     assert records[-1]["global_step"] == 2
+    monkeypatch.setattr(train_script, "get_config", lambda _: config)
+    with pytest.raises(RuntimeError, match="--exp-name"):
+        with train_script.training_run(config):
+            pytest.fail("An existing run must be rejected before training.")
+    experiment = train_script.load_train_config(["--config", "debug_stage2", "--exp-name", "trial2"])
+    assert experiment.checkpoint_dir == config.checkpoint_dir / "trial2"
+    with train_script.training_run(experiment):
+        with pytest.raises(RuntimeError, match="Cannot start training"):
+            with train_script.training_run(experiment):
+                pytest.fail("Two trainers must not own the same output.")
     assert "stage2/action_target_norm" in records[-1]
     assert "stage2/action_mask_ratio" in records[-1]
     assert (tmp_path / "logs" / "debug_stage2" / "media" / "step-00000000.json").is_file()
@@ -186,6 +195,7 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
             robot=robot_config,
             normalization_path=str(config.checkpoint_dir / "norm_stats.json"),
             asset_id="my_robot",
+            allow_legacy_stats=legacy_resume,
             num_steps=2,
         ),
         checkpoint_path=result.checkpoint_path,

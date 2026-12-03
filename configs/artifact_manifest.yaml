@@ -63,5 +63,5 @@ artifacts:
     path: data/libero_abs_rlds
     kind: directory
     required_for: [align, finetune, joint, suite]
-    description: LIBERO trajectories in absolute-pose RLDS format.
-    source_url: null
+    description: Convert official HDF5 demonstrations with examples/libero/convert_data.py.
+    source_url: https://huggingface.co/datasets/yifengzhu-hf/LIBERO-datasets

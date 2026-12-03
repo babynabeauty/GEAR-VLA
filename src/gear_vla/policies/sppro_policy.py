@@ -19,7 +19,6 @@ from .canonical import (
     select_feature_stats,
 )
 
-
 SPPRO_FREQUENCY_HZ = 30.0
 
 

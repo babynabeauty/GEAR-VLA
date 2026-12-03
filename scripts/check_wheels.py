@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import zipfile
+from pathlib import Path
 
 
 def check_source(root: Path) -> None:
@@ -64,6 +64,7 @@ def check_wheel(wheel: Path, root: Path) -> None:
                 notices[f"physical_intelligence_fast/{path.name}"] = path
         for path in (root / "configs").glob("*/gear_vla_*.yaml"):
             notices[path.relative_to(root).as_posix()] = path
+        notices["configs/stage2/_libero_suite.yaml"] = root / "configs/stage2/_libero_suite.yaml"
         for name in ("README.md", "convert_data.py", "client.py", "train.yaml", "policy.yaml"):
             relative = f"examples/custom_robot/{name}"
             notices[relative] = root / relative

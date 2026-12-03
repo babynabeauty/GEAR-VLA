@@ -10,7 +10,7 @@ For the [single-arm example](../examples/custom_robot/README.md), start the serv
 python scripts/serve_policy.py --config my_robot --run-dir runs/my_robot
 ```
 
-Add `--step 5000` to select a specific training step. To move that checkpoint to another machine, copy both files under the same numbered directory. The destination model host also needs `checkpoints/gear_vla_9b/`.
+Add `--step 5000` to select a specific training step. For a named training run, append the same `--exp-name` used during training. The server looks for the statistics under the configured dataset name. For a known legacy checkpoint that used the adapter name, append `--legacy-stats`. To move that checkpoint to another machine, copy both files under the same numbered directory. The destination model host also needs `checkpoints/gear_vla_9b/`.
 
 ```text
 runs/my_robot/5000/
@@ -33,7 +33,7 @@ python -m pip install ./packages/gear-vla-client
 python examples/custom_robot/client.py
 ```
 
-The client prints `(30, 7)`. Each of the 30 predictions specifies target XYZ, a rotation vector, and a gripper command. To use a remote server, pass `--host` followed by its hostname or IP address. Replace the sample observation with your measurements to integrate a robot. [Client source](../examples/custom_robot/client.py) · [Robot-side runtime](../packages/gear-vla-client/README.md)
+The client prints `(30, 7)`. Each of the 30 predictions specifies target XYZ, a rotation vector, and a gripper command. The custom robot template returns **+1 for close** and **−1 for open** (0 at exactly half openness). To use a remote server, pass `--host` followed by its hostname or IP address. Replace the sample observation with your measurements to integrate a robot. [Client source](../examples/custom_robot/client.py) · [Robot-side runtime](../packages/gear-vla-client/README.md)
 
 ## Run in the simulator
 

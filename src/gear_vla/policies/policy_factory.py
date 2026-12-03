@@ -9,7 +9,11 @@ from gear_vla.models.model import create_model, create_model_transform
 from gear_vla.shared.assets import load_norm_stats
 
 from .policy import GearVLAPolicy
-from .policy_config import PolicyConfig, policy_normalization_path, resolve_policy_checkpoint_path
+from .policy_config import (
+    PolicyConfig,
+    policy_normalization_path,
+    resolve_policy_checkpoint_path,
+)
 from .robot_adapters import create_robot_inputs, create_robot_outputs
 
 
@@ -36,10 +40,10 @@ def create_trained_policy(
     checkpoint_path: str | Path | None = None,
 ) -> GearVLAPolicy:
     resolved_checkpoint = resolve_policy_checkpoint_path(config, checkpoint_path)
+    norm_stats = load_norm_stats(policy_normalization_path(config, resolved_checkpoint))
     checkpoint = VlaCheckpoint.open(resolved_checkpoint)
     model = create_model(config.model, torch_dtype=_policy_dtype(config.precision))
     checkpoint.load_into(model)
-    norm_stats = load_norm_stats(policy_normalization_path(config, resolved_checkpoint))
     inputs = create_robot_inputs(config.robot, norm_stats)
     outputs = create_robot_outputs(config.robot, norm_stats)
     return GearVLAPolicy(

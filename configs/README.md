@@ -1,6 +1,6 @@
 # Model and training presets
 
-Pass a preset name or a YAML file to `scripts/train.py --config` and `scripts/serve_policy.py --config`. Each command uses its own set of presets. The Python entry points are `get_config` for training and `get_policy_config` for serving.
+Pass a preset name or a YAML file to `scripts/train.py --config` and `scripts/serve_policy.py --config`. Each of the five LIBERO suite names works for both commands. The Python entry points are `get_config` for training and `get_policy_config` for serving.
 
 ## Policies
 
@@ -28,11 +28,11 @@ For a training run, `--run-dir` loads the highest saved step and its statistics.
 
 All LIBERO recipes load `checkpoints/gear_vla_base/model.safetensors`. To select a different location, set `GEAR_VLA_BASE` to the checkpoint file or directory. [Artifact manifest](artifact_manifest.yaml)
 
-All LIBERO training presets use `data/libero_abs_rlds/`, `artifacts/libero/norm_stats.json`, and the LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt`. The per-suite presets apply wrist or state dropout with probability 0.4 each. The data subsets, losses, and dropout probabilities are specified in each YAML.
+All LIBERO training presets use `data/libero_abs_rlds/`, `artifacts/libero/norm_stats.json`, and the LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt`. The five single-suite presets inherit the [shared settings](stage2/_libero_suite.yaml) and specify the differences in their own YAML. Spatial, Object, Goal and Long each drop the wrist view with probability 0.4 and the robot state with probability 0.4. LIBERO-90 uses 0.2 for each. [LIBERO-90 preset](stage2/gear_vla_libero_90.yaml)
 
 At each checkpoint interval, the trainer writes weights, statistics, and the state for exact resume to `runs/<preset>/<step>/`. Set `data.asset_id` in the training YAML and `asset_id` in the serving YAML to the same name. The custom robot template uses `assets/my_robot/` and the LIBERO recipes use `assets/libero/`.
 
-For existing `gear_vla_single_arm` runs, the original preset still uses `data/my_robot_rlds/` and `runs/gear_vla_single_arm/`. Older numbered checkpoints with `assets/sppro/` can also be served by `my_robot`. Older `.pt` checkpoints and their matching `.state/` directories can be resumed.
+For existing `gear_vla_single_arm` runs, the original preset uses `data/my_robot_rlds/` and `runs/gear_vla_single_arm/`. A named `asset_id` selects the matching statistics directory. For a known older checkpoint saved under `assets/sppro/` or `assets/default/`, pass `--legacy-stats` when serving with `my_robot`. Older `.pt` checkpoints and their matching `.state/` directories can be resumed.
 
 When moving a run, set `model.base_model_path` in the recipe to the new backbone directory. Trainer state v3 verifies the model, tokenizer, and processor files by content. For v2 states, the loader compares the old and new directories when both are accessible. If the original directory is unavailable, it logs a warning and uses the supplied backbone.
 

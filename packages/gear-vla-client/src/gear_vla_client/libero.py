@@ -5,7 +5,6 @@ from typing import Any, Mapping
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-
 LIBERO_EEF_REQUEST_FORMAT = "libero_eef_site_rmat6d_v1"
 LIBERO_EEF_STATE_REFERENCE = "osc_grip_site"
 RAW_IMAGE_SIZE = 256

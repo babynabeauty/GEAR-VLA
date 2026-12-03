@@ -1,7 +1,7 @@
 """Compatibility entry point for the original single-arm data layout."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))

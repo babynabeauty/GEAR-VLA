@@ -31,7 +31,6 @@ from gear_vla.shared.types import Observation
 from .modeling.conversation import get_conv_template
 from .state_context import STATE_CONTEXT_TOKEN, ensure_state_context_token
 
-
 IGNORE_INDEX = -100
 CAMERA_NAMES = ("head", "left_wrist", "right_wrist")
 IMAGENET_MEAN = (0.485, 0.456, 0.406)

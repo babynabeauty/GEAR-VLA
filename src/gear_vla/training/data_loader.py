@@ -25,7 +25,6 @@ from gear_vla.shared.types import Observation, TrainingBatch, TrainingTargets
 from .config import DataConfig, TrainConfig
 from .rlds_data_source import RldsDataset, create_rlds_dataset
 
-
 # Keep the seed domain identical to the reference data bridge so a fixed
 # (seed, rank, worker) tuple produces the same active-arm stream.
 _ARM_SLOT_RNG_PERSON = b"iflybot-arm-v1"

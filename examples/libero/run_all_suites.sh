@@ -13,7 +13,12 @@ fi
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 host="${1:-127.0.0.1}"
-output_dir="${2:-runs/libero_eval}"
+if [[ $# -eq 2 ]]; then
+  output_dir="$2"
+else
+  mkdir -p runs/libero_eval
+  output_dir="$(mktemp -d "runs/libero_eval/$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+fi
 
 for suite in libero_spatial libero_object libero_goal libero_10 libero_90; do
   examples/libero/run_evaluation.sh --host "$host" --suite "$suite" --seed 7 \

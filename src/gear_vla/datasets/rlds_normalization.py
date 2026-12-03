@@ -18,7 +18,6 @@ from .eef import (
 )
 from .rlds import RldsDataSource
 
-
 _FIELD_SHAPES = {
     "proprio": (ACTION_DIM,),
     "projector_state": (PROJECTOR_STATE_DIM,),

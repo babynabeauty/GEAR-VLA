@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
 import importlib
 import math
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -13,7 +13,6 @@ from gear_vla.shared.registry import NamedRegistry
 from gear_vla.shared.temporal import ActionTimebase
 
 from .eef import AbsoluteEEFSequence
-
 
 CAMERA_NAMES = ("cam_head", "cam_left", "cam_right")
 _CAMERA_NAMES = frozenset(CAMERA_NAMES)

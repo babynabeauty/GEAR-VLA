@@ -181,10 +181,14 @@ def _serialize_config(value: Any, *, key: str = "") -> Any:
     return str(value)
 
 
+def tracking_run_directory(config: TrackingConfig) -> Path:
+    return Path(config.log_dir) / _safe_experiment_name(config.run_name)
+
+
 class JsonlTracker:
     def __init__(self, config: TrackingConfig) -> None:
         self.config = config
-        self.log_path = Path(config.log_dir) / _safe_experiment_name(config.run_name)
+        self.log_path = tracking_run_directory(config)
         self.metrics_path = self.log_path / "metrics.jsonl"
         self._stream: IO[str] | None = None
 
@@ -198,8 +202,9 @@ class JsonlTracker:
         config: Mapping[str, Any],
         resume_run_id: str | None = None,
     ) -> None:
-        del resume_run_id
         self.log_path.mkdir(parents=True, exist_ok=True)
+        resuming = bool(resume_run_id or config.get("resume_from_checkpoint"))
+        self._stream = self.metrics_path.open("a" if resuming else "x", encoding="utf-8")
         (self.log_path / "media").mkdir(exist_ok=True)
         run_config_path = self.log_path / "run_config.json"
         if not run_config_path.exists():
@@ -213,7 +218,6 @@ class JsonlTracker:
                 + "\n",
                 encoding="utf-8",
             )
-        self._stream = self.metrics_path.open("a", encoding="utf-8")
 
     def log_metrics(
         self,

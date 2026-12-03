@@ -139,11 +139,13 @@ def _run_episode(
 
 
 def evaluate(config: EvalConfig) -> dict[str, Any]:
-    from libero.libero import benchmark
-
     np.random.seed(config.seed)
     config.output_dir.mkdir(parents=True, exist_ok=True)
     episodes_path = config.output_dir / "episodes.jsonl"
+    summary_path = config.output_dir / "summary.json"
+    if episodes_path.exists() or summary_path.exists():
+        raise FileExistsError(f"Evaluation results already exist in {config.output_dir}. Choose a new --output-dir.")
+    from libero.libero import benchmark
     suite = benchmark.get_benchmark_dict()[config.suite]()
     task_ids = [config.task_id] if config.task_id is not None else list(range(suite.n_tasks))
     client = WebSocketClient(
@@ -164,7 +166,7 @@ def evaluate(config: EvalConfig) -> dict[str, Any]:
     )
     episodes: list[dict[str, Any]] = []
     try:
-        with episodes_path.open("a", encoding="utf-8", buffering=1) as stream:
+        with episodes_path.open("x", encoding="utf-8", buffering=1) as stream:
             for task_id in tqdm(task_ids, desc=config.suite):
                 task = suite.get_task(task_id)
                 instruction = str(task.language)
@@ -242,7 +244,7 @@ def evaluate(config: EvalConfig) -> dict[str, Any]:
         "success_rate": successes / len(episodes) if episodes else 0.0,
         "per_task": per_task,
     }
-    (config.output_dir / "summary.json").write_text(
+    summary_path.write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
@@ -326,7 +328,7 @@ def parse_args(argv: list[str] | None = None) -> EvalConfig:
     if max_steps <= 0:
         parser.error("max-steps must be positive")
     output_dir = args.output_dir or Path("runs/libero") / args.suite / datetime.now().strftime(
-        "%Y%m%d-%H%M%S"
+        "%Y%m%d-%H%M%S-%f"
     )
     return EvalConfig(
         suite=args.suite,

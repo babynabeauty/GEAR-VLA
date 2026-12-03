@@ -29,7 +29,16 @@ hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/con
 | LIBERO demonstrations | `data/libero_abs_rlds/` | Absolute-pose TFDS/RLDS episodes with a `train` split. Each suite directory contains `dataset_info.json` and TFRecord shards, for example `libero_spatial/1.0.0/`. |
 | Frozen LAPA tokenizer | `artifacts/lapa/tokenizer.ckpt` | The compatible dual-frame tokenizer used to generate latent-action training targets. Supply it separately. |
 
-The suite directories are `libero_spatial`, `libero_object`, `libero_goal`, `libero_10` (Long), and `libero_90`. Each step provides `observation.image` and `observation.wrist_image`, reached state (XYZ, rotation vector, two finger positions), a seven-value absolute action (XYZ, rotation vector, gripper command), and `language_instruction` at step or episode level. Convert delta commands to absolute controller targets before using this adapter. [LIBERO decoder](../../src/gear_vla/datasets/libero_rlds.py) · [Training presets](../../configs/README.md#training)
+Download the official demonstrations and convert all five suites on CPU. Run from the GEAR-VLA checkout with the `rlds` extra installed. If you already have the official `*_demo.hdf5` files, pass the directory containing the suite folders to the second command. [Official demonstrations](https://huggingface.co/datasets/yifengzhu-hf/LIBERO-datasets) · [Converter](convert_data.py)
+
+```bash
+hf download yifengzhu-hf/LIBERO-datasets --repo-type dataset --local-dir data/libero_hdf5
+python examples/libero/convert_data.py data/libero_hdf5
+```
+
+Each suite gets its own TFDS `train` split under `data/libero_abs_rlds/<suite>/1.0.0/`. Long uses the source name `libero_10`. To convert one suite, append `--suite libero_spatial`. For a new export of a completed suite, choose a fresh `--output-dir`.
+
+Each output step stores both camera images, the reached OSC grip-site pose and finger positions, and the absolute XYZ, rotation vector and gripper target. The converter uses the previous observation and the recorded controller limits to reconstruct each command, then stores it at its endpoint timestamp. A zero rotation command holds the preceding orientation goal. Conversion starts at the first reconstructible goal and reports episodes with no such goal. [Official recording loop](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e/scripts/create_dataset.py#L177) · [OSC goal update](https://github.com/ARISE-Initiative/robosuite/blob/v1.4.0/robosuite/controllers/osc.py#L235) · [Training decoder](../../src/gear_vla/datasets/libero_rlds.py)
 
 ### 2. Compute statistics and train
 
@@ -41,6 +50,8 @@ examples/libero/spatial/finetune.sh
 ```
 
 Spatial trains on `libero_spatial` and writes its first weights to `runs/gear_vla_libero_spatial/5000/model.safetensors` with `assets/libero/norm_stats.json` alongside them. Each suite has its own run directory under `runs/<training preset>/`. Resume from a saved step with `examples/libero/spatial/finetune.sh --resume-step 5000`.
+
+For a separate experiment, run `examples/libero/spatial/finetune.sh --exp-name trial2`. Serve it with `examples/libero/spatial/evaluate.sh --serve --exp-name trial2`. The training and serving commands accept the same suite preset.
 
 ## Run the evaluation
 

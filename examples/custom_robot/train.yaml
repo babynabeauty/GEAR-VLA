@@ -59,7 +59,7 @@ data:
   bimanual: false
   source:
     path: data/my_robot
-    adapter: my_robot
+    adapter: my_robot  # Select your dataset decoder here when the recording schema changes.
     adapter_modules: [gear_vla.examples.minimal_rlds_adapter]
     action_frequency_hz: 20.0
     video_frequency_hz: 20.0
@@ -71,8 +71,8 @@ data:
   latent_action_target_source: online
   latent_action_tokenizer_path: artifacts/lapa/tokenizer.ckpt
   robot:
-    kind: sppro
-    state_projector_name: sppro
+    kind: sppro  # Maps this robot's observation and action layout.
+    state_projector_name: sppro  # Pretrained Base branch. Keep it when renaming your dataset.
     is_bimanual: false
     image_size: 448
     state_horizon: 1

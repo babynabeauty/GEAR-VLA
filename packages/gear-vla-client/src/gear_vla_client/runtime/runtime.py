@@ -17,7 +17,6 @@ from .events import (
 )
 from .observer import RuntimeObserver
 
-
 logger = logging.getLogger(__name__)
 
 

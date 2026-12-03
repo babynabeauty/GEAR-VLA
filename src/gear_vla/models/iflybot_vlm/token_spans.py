@@ -8,7 +8,6 @@ import torch
 
 from gear_vla.models.gear_vla_config import GearVLAConfig
 
-
 DROP_WRIST_INDEX = 0
 DROP_STATE_INDEX = 1
 MODE_KEEP = 0

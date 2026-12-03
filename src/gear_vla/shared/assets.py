@@ -7,7 +7,6 @@ from typing import Any, Mapping
 
 import numpy as np
 
-
 LATEST_CHECKPOINT_NAME = "latest-checkpoint.pt"
 NORM_STATS_NAME = "norm_stats.json"
 

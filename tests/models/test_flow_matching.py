@@ -4,12 +4,12 @@ import torch
 from torch import nn
 
 from gear_vla.models.action_expert import DiT, _rotate_interleaved_pairs
-from gear_vla.models.flow_matching import FlowMatchingMixin
-from gear_vla.models.gear_vla_config import ExecutionPlan
 from gear_vla.models.conditioning import (
     crop_kv_to_attention_prefix,
     crop_kv_to_latent_prefix,
 )
+from gear_vla.models.flow_matching import FlowMatchingMixin
+from gear_vla.models.gear_vla_config import ExecutionPlan
 from gear_vla.models.losses import rmat6d_to_rotation_matrix
 
 

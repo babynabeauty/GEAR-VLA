@@ -1,25 +1,26 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import asdict, dataclass, field
 import json
 import math
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Literal
-
-import yaml
 
 from gear_vla.datasets.rlds import (
     RldsSourceConfig,
     load_rlds_adapter_modules,
 )
-from gear_vla.models.gear_vla_config import GearVLAConfig, canonical_projector_name, resolve_model_config
+from gear_vla.models.gear_vla_config import (
+    GearVLAConfig,
+    canonical_projector_name,
+    resolve_model_config,
+)
 from gear_vla.policies.policy_config import parse_robot_config
 from gear_vla.policies.robot_adapters import RobotPolicyConfig, get_robot_adapter
 from gear_vla.shared.assets import load_norm_stats, validate_asset_id
 from gear_vla.shared.paths import is_weight_path, resolve_path
-from gear_vla.shared.recipes import recipe_root, resolve_recipe
-
+from gear_vla.shared.recipes import read_recipe, recipe_root, resolve_recipe
 
 TRAIN_STAGES = {"state_projector_alignment", "full_policy_finetuning"}
 
@@ -414,7 +415,7 @@ def parse_data_source_and_robot(
 
 def get_config(path: str | Path) -> TrainConfig:
     config_path = resolve_recipe(path, groups=("stage1", "stage2"))
-    payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    payload = read_recipe(config_path)
     if not isinstance(payload, Mapping):
         raise TypeError("Training config must contain a YAML mapping.")
     values = dict(payload)

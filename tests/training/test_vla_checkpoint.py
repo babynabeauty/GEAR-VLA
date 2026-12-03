@@ -16,6 +16,7 @@ from gear_vla.models.checkpoint import (
     build_checkpoint_header,
     validate_checkpoint_header,
 )
+from gear_vla.models.gear_vla import GearVLA
 from gear_vla.models.gear_vla_config import (
     GEAR_VLA_STATE_PROJECTOR_NAMES,
     IFLYBOT_STATE_PROJECTOR_NAMES,
@@ -23,7 +24,6 @@ from gear_vla.models.gear_vla_config import (
     GearVLAConfig,
     ObjectiveConfig,
 )
-from gear_vla.models.gear_vla import GearVLA
 from gear_vla.models.model import create_model
 from gear_vla.models.state_projector import GearStateProjector
 from gear_vla.training.checkpoints import load_initial_weights, save_model_checkpoint

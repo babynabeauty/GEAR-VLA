@@ -34,6 +34,8 @@ python scripts/compute_norm_stats.py --config my_robot
 torchrun --standalone --nproc-per-node=8 scripts/train.py --config my_robot
 ```
 
+For a new experiment, append `--exp-name trial2` to the training command. Serve that run by appending the same option to the server command below. To continue the original run, use `--resume-step 5000`. [Recorded training hardware](../../README.md#installation)
+
 The statistics command writes `artifacts/my_robot/norm_stats.json`. Training uses eight CUDA GPUs, bfloat16, and DeepSpeed ZeRO-1. The first saved step contains both files needed to serve your policy.
 
 ```text
@@ -50,7 +52,7 @@ Start the server after a checkpoint has been saved. It loads the highest saved s
 python scripts/serve_policy.py --config my_robot --run-dir runs/my_robot
 ```
 
-From a second terminal, send one example observation. The client prints `(30, 7)`. Each row contains an absolute target XYZ, a rotation vector in radians, and a gripper command in the adapter's convention.
+From a second terminal, send one example observation. The client prints `(30, 7)`. Each row contains an absolute target XYZ, a rotation vector in radians, and a gripper command. For this template, **+1 closes** and **−1 opens** the gripper. The threshold value of exactly 0.5 produces 0.
 
 ```bash
 python -m pip install ./packages/gear-vla-client

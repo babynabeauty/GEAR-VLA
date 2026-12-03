@@ -409,6 +409,7 @@ def create_gear_vla_model(
     return model
 
 
+# Keep explicit imports from early releases working.
 create_iflybot_model = create_gear_vla_model
 
-__all__ = ["GearVLA", "create_gear_vla_model", "create_iflybot_model"]
+__all__ = ["GearVLA", "create_gear_vla_model"]

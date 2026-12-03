@@ -5,6 +5,7 @@ from __future__ import annotations
 import sysconfig
 from pathlib import Path
 
+import yaml
 
 _LEGACY_NAMES = {
     "libero_stage1": "gear_vla_libero_align",
@@ -22,6 +23,7 @@ _LEGACY_NAMES = {
 }
 
 _CUSTOM_ROBOT_CONFIG = {"stage2": "train.yaml", "policy": "policy.yaml"}
+LIBERO_SUITE_PRESETS = {f"gear_vla_libero_{suite}" for suite in ("spatial", "object", "goal", "long", "90")}
 
 
 def _installed_configs() -> Path:
@@ -51,11 +53,40 @@ def resolve_recipe(value: str | Path, *, groups: tuple[str, ...]) -> Path:
                 renamed = root / group / (_LEGACY_NAMES[path.name] + ".yaml")
                 if renamed.is_file():
                     return renamed.resolve()
+            if group == "policy" and _LEGACY_NAMES.get(path.name, path.name) in LIBERO_SUITE_PRESETS:
+                shared = root / "policy/gear_vla_libero.yaml"
+                if shared.is_file():
+                    return shared.resolve()
             if path.name == "my_robot" and group in _CUSTOM_ROBOT_CONFIG:
                 template = root.parent / "examples" / "custom_robot" / _CUSTOM_ROBOT_CONFIG[group]
                 if template.is_file():
                     return template.resolve()
     raise FileNotFoundError(f"Unknown {'/'.join(groups)} recipe: {value}")
+
+
+def _merge_recipe(base: dict, overrides: dict) -> dict:
+    merged = base.copy()
+    for key, value in overrides.items():
+        if isinstance(merged.get(key), dict) and isinstance(value, dict):
+            value = _merge_recipe(merged[key], value)
+        merged[key] = value
+    return merged
+
+
+def read_recipe(path: Path, *, _parents: tuple[Path, ...] = ()) -> dict:
+    """Read a YAML recipe. Mappings extend the base and lists replace it."""
+    path = path.resolve()
+    if path in _parents:
+        raise ValueError(f"Circular recipe inheritance at {path}")
+    values = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(values, dict):
+        raise TypeError(f"Expected a YAML mapping in {path}.")
+    base = values.pop("extends", None)
+    if base is None:
+        return values
+    if not isinstance(base, str) or not base.strip():
+        raise ValueError(f"Expected a base recipe filename in {path}.")
+    return _merge_recipe(read_recipe(path.parent / base, _parents=(*_parents, path)), values)
 
 
 def recipe_root(path: Path) -> Path:

@@ -7,7 +7,6 @@ from typing import Any, Mapping
 import numpy as np
 from PIL import Image
 
-
 CAMERA_ORDER = ("head", "left_wrist", "right_wrist")
 ARM_NAMES = ("left", "right")
 IDENTITY_RMAT6D = np.array(

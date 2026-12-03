@@ -329,7 +329,7 @@
     {
       "path": "examples/libero/evaluate.py",
       "family": "StarVLA-derived evaluation",
-      "sha256": "5590514208daae0070040b5e929ced7477d4e26d759c47723b61fe5d32e1d1ac",
+      "sha256": "a01f840920abc33fa68d4d71522a29ef6f9adce7ebd08472af54dc1e2040bb04",
       "upstream": "https://github.com/starVLA/starVLA",
       "revision": "fcb00759f3b0fcc02aae71cc67aa7a3306317d5a",
       "license_evidence": "StarVLA LICENSE including attribution/history conditions, STARVLA_LICENSE.txt",

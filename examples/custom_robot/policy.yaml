@@ -48,8 +48,8 @@ model:
   action_expert_dropout: 0.0
   multi_noise_samples: 5
 robot:
-  kind: sppro
-  state_projector_name: sppro
+  kind: sppro  # Use the same observation and action adapter as in train.yaml.
+  state_projector_name: sppro  # Use the same pretrained Base branch as in train.yaml.
   is_bimanual: false
   image_size: 448
   state_horizon: 1

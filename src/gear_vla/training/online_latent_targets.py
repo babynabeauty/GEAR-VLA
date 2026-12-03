@@ -10,10 +10,10 @@ from typing import Any, Mapping, Protocol, Sequence
 import torch
 from torch import nn
 
+from gear_vla.models.action_tokenizer.lapa import load_lapa_dual_tokenizer
 from gear_vla.models.action_tokenizer.latent_action_tokenizer import (
     LatentActionTokenConfig,
 )
-from gear_vla.models.action_tokenizer.lapa import load_lapa_dual_tokenizer
 from gear_vla.shared.types import Observation, TrainingTargets
 
 from .config import TrainConfig

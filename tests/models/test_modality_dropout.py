@@ -10,11 +10,15 @@ from torch import nn
 from transformers import Qwen2Config, Qwen2ForCausalLM
 
 from gear_vla.models.action_expert import DiT
-from gear_vla.models.action_tokenizer.latent_action_tokenizer import LatentActionTokenConfig
+from gear_vla.models.action_tokenizer.latent_action_tokenizer import (
+    LatentActionTokenConfig,
+)
 from gear_vla.models.conditioning import ActionConditioner
 from gear_vla.models.gear_vla_config import ExecutionPlan, GearVLAConfig
 from gear_vla.models.iflybot_vlm import token_spans
-from gear_vla.models.iflybot_vlm.modeling.attention import POST_SOFTMAX_ATTENTION_IMPLEMENTATION
+from gear_vla.models.iflybot_vlm.modeling.attention import (
+    POST_SOFTMAX_ATTENTION_IMPLEMENTATION,
+)
 from gear_vla.models.state_projector import GearStateProjector
 
 

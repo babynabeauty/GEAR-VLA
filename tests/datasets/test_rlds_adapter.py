@@ -9,9 +9,9 @@ import pytest
 from gear_vla.datasets.eef import AbsoluteEEFSequence, EEFArmSequence
 from gear_vla.datasets.rlds import (
     RLDSDatasetSpec,
-    RLDSObservation,
     RldsDataSource,
     RldsEpisode,
+    RLDSObservation,
     decode_rlds_episode,
     decode_rlds_episode_ordinal,
     get_rlds_dataset_adapter,

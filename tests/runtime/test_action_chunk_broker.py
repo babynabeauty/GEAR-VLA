@@ -4,7 +4,6 @@ from typing import Any, Mapping
 
 import numpy as np
 import pytest
-
 from gear_vla_client import ActionChunkBroker
 
 

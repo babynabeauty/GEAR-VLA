@@ -1,7 +1,7 @@
+import sys
 from dataclasses import replace
 from importlib.util import find_spec
 from pathlib import Path
-import sys
 from types import ModuleType
 
 import numpy as np
@@ -79,7 +79,8 @@ def test_custom_robot_serves_paired_statistics_in_preference_order(tmp_path: Pat
         stats = checkpoint.parent / "assets" / name / "norm_stats.json"
         stats.parent.mkdir(parents=True)
         stats.touch()
-        assert policy_normalization_path(policy, checkpoint) == stats
+        assert policy_normalization_path(policy, checkpoint) == expected
+        assert policy_normalization_path(replace(policy, allow_legacy_stats=True), checkpoint) == stats
 
 
 @pytest.mark.parametrize("asset_id", ["", "..", "../robot", r"..\robot", "C:robot"])

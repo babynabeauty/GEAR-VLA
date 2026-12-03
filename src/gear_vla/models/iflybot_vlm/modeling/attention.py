@@ -6,10 +6,9 @@ from typing import Optional
 
 import torch
 from torch import nn
-from torch.nn import functional as F
+from torch.nn import functional as F  # noqa: N812
 from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
 from transformers.models.qwen2.modeling_qwen2 import repeat_kv
-
 
 POST_SOFTMAX_ATTENTION_IMPLEMENTATION = "gear_vla_post_softmax"
 

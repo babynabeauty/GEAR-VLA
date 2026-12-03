@@ -12,7 +12,6 @@ from gear_vla.shared.assets import content_hash
 from gear_vla.shared.recipes import resolve_recipe
 from gear_vla.training.config import DataConfig, RldsSourceConfig, get_config
 
-
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 _MISSING = object()
 

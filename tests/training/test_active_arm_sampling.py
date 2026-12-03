@@ -7,10 +7,10 @@ import pytest
 
 from gear_vla.training import data_loader as data_loader_module
 from gear_vla.training.data_loader import (
-    _TrainingRecordTransformer,
     _arm_slot_rng_seed,
     _remap_arm_slot,
     _should_randomize_single_arm,
+    _TrainingRecordTransformer,
 )
 
 

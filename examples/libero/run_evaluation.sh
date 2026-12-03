@@ -7,10 +7,11 @@ case "${1:-}" in
     suite=$1
     shift
     cd "$ROOT_DIR"
-    run_dir="runs/gear_vla_${suite}"
+    preset="gear_vla_${suite}"
     if [[ $suite == libero_10 ]]; then
-      run_dir="runs/gear_vla_libero_long"
+      preset="gear_vla_libero_long"
     fi
+    run_dir="runs/$preset"
     case "${1:-}" in
       --serve)
         shift
@@ -20,7 +21,7 @@ case "${1:-}" in
             --checkpoint|--checkpoint=*|--run-dir|--run-dir=*) source_args=(); break ;;
           esac
         done
-        exec "${GEAR_VLA_PYTHON:-python}" scripts/serve_policy.py --config gear_vla_libero "${source_args[@]}" "$@"
+        exec "${GEAR_VLA_PYTHON:-python}" scripts/serve_policy.py --config "$preset" "${source_args[@]}" "$@"
         ;;
       -h|--help)
         echo "Evaluate $suite on the simulator host. Use --host HOST or --port PORT to select the model server."
@@ -33,7 +34,7 @@ case "${1:-}" in
     ;;
   smoke)
     shift
-    set -- --suite libero_spatial --task-id 0 --max-steps 2 --no-video --output-dir runs/libero_smoke "$@"
+    set -- --suite libero_spatial --task-id 0 --max-steps 2 --no-video "$@"
     ;;
 esac
 

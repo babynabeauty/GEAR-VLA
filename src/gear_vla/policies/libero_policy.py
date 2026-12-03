@@ -12,7 +12,6 @@ from .canonical import (
     parse_policy_image,
 )
 
-
 LIBERO_CAMERA_KEYS = ("cam_head", "cam_left", "cam_right")
 LIBERO_EEF_REQUEST_FORMAT = "libero_eef_site_rmat6d_v1"
 LIBERO_EEF_STATE_REFERENCE = "osc_grip_site"
