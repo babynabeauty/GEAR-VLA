@@ -4,24 +4,24 @@ Run the model server on a machine with the [model dependencies and 9B backbone](
 
 ## Serve your training checkpoint
 
-For the [single-arm example](../examples/canonical_eef/README.md), start the server on port 7000. It loads the latest saved step and the normalization statistics saved with it.
+For the [single-arm example](../examples/custom_robot/README.md), start the server on port 7000. It loads the latest saved step and the normalization statistics saved with it.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_single_arm --run-dir runs/gear_vla_single_arm
+python scripts/serve_policy.py --config my_robot --run-dir runs/my_robot
 ```
 
 Add `--step 5000` to select a specific training step. To move that checkpoint to another machine, copy both files under the same numbered directory. The destination model host also needs `checkpoints/gear_vla_9b/`.
 
 ```text
-runs/gear_vla_single_arm/5000/
+runs/my_robot/5000/
 ├── model.safetensors
-└── assets/sppro/norm_stats.json
+└── assets/my_robot/norm_stats.json
 ```
 
 Pass the copied directory to the server.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_single_arm --checkpoint runs/gear_vla_single_arm/5000
+python scripts/serve_policy.py --config my_robot --checkpoint runs/my_robot/5000
 ```
 
 ## Send one observation
@@ -30,10 +30,10 @@ Run the matching client in a second terminal. Its sample observation contains tw
 
 ```bash
 python -m pip install ./packages/gear-vla-client
-python examples/canonical_eef/client.py
+python examples/custom_robot/client.py
 ```
 
-The client prints `(30, 7)`. Each of the 30 predictions specifies target XYZ, a rotation vector, and a gripper command. To use a remote server, pass `--host` followed by its hostname or IP address. Replace the sample observation with your measurements to integrate a robot. [Client source](../examples/canonical_eef/client.py) · [Robot-side runtime](../packages/gear-vla-client/README.md)
+The client prints `(30, 7)`. Each of the 30 predictions specifies target XYZ, a rotation vector, and a gripper command. To use a remote server, pass `--host` followed by its hostname or IP address. Replace the sample observation with your measurements to integrate a robot. [Client source](../examples/custom_robot/client.py) · [Robot-side runtime](../packages/gear-vla-client/README.md)
 
 ## Run in the simulator
 

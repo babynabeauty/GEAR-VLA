@@ -20,7 +20,7 @@ def test_public_packages_import_and_debug_config_uses_rlds() -> None:
     config = get_config(REPOSITORY_ROOT / "configs/stage1/debug_stage1.yaml")
 
     assert config.data.source.adapter == "my_robot"
-    assert config.data.dataset_name == "my_robot_rlds"
+    assert config.data.dataset_name == "my_robot"
     assert config.data.source.action_frequency_hz == 2.0
 
 

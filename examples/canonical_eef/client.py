@@ -1,31 +1,12 @@
-"""Send one observation to the single-arm policy example."""
+"""Compatibility entry point for the custom robot client."""
 
-import argparse
+from pathlib import Path
+import sys
 
-import numpy as np
-from gear_vla_client import WebSocketClient
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=7000)
-    args = parser.parse_args()
-
-    image = np.zeros((448, 448, 3), dtype=np.uint8)
-    observation = {
-        "images": {"cam_head": image, "cam_left": image},
-        # TCP position, WXYZ quaternion, then gripper openness.
-        "state": np.array([0.4, 0.0, 0.2, 1, 0, 0, 0, 1], dtype=np.float32),
-        "joint_positions": np.zeros(7, dtype=np.float32),
-        "prompt": "pick up the block",
-    }
-    client = WebSocketClient(host=args.host, port=args.port)
-    try:
-        reply = client.infer(observation)
-        print(reply["actions"].shape)
-    finally:
-        client.close()
+from examples.custom_robot.client import main
 
 
 if __name__ == "__main__":

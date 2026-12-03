@@ -38,6 +38,7 @@ class Args:
     subsets: tuple[str, ...]
     private_threadpool_size: int
     max_samples: int | None
+    asset_id: str | None = None
 
 
 def _recipe_defaults(name: str | Path) -> dict[str, object]:
@@ -58,6 +59,7 @@ def _recipe_defaults(name: str | Path) -> dict[str, object]:
         raise ValueError("data.norm_stats_subsets must be a list of suite names.")
     return {
         "source_root": source.path,
+        "asset_id": data.get("asset_id"),
         "output": (
             resolve_path(output, root=root, allow_legacy=False) if isinstance(output, str) else None
         ),
@@ -93,6 +95,7 @@ def parse_args(argv: Sequence[str] | None = None) -> Args:
     else:
         parser.add_argument("--source-root", type=Path, required=True)
         parser.add_argument("--adapter", required=True)
+        parser.add_argument("--asset-id", help="Dataset identifier used in the normalization artifact.")
         parser.add_argument("--adapter-module", action="append", default=[])
         parser.add_argument("--source-action-frequency-hz", type=float, required=True)
         parser.add_argument("--target-action-frequency-hz", type=float, default=30.0)
@@ -117,6 +120,7 @@ def parse_args(argv: Sequence[str] | None = None) -> Args:
         subsets=tuple(values.subsets),
         private_threadpool_size=values.private_threadpool_size,
         max_samples=values.max_samples,
+        asset_id=values.asset_id,
     )
 
 
@@ -145,6 +149,7 @@ def main(args: Args) -> dict[str, object]:
         source,
         args.output,
         max_samples=args.max_samples,
+        asset_id=args.asset_id,
     )
     print(
         json.dumps(

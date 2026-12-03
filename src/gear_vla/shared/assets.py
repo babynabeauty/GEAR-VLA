@@ -12,6 +12,16 @@ LATEST_CHECKPOINT_NAME = "latest-checkpoint.pt"
 NORM_STATS_NAME = "norm_stats.json"
 
 
+def validate_asset_id(asset_id: str) -> None:
+    if (
+        not isinstance(asset_id, str)
+        or not asset_id.strip()
+        or asset_id in {".", ".."}
+        or any(char in asset_id for char in "/\\:\0")
+    ):
+        raise ValueError(f"Invalid normalization asset name: {asset_id!r}")
+
+
 def checkpoint_stem(step: int) -> str:
     return f"step-{step:06d}"
 
@@ -98,4 +108,5 @@ __all__ = [
     "file_sha256",
     "load_norm_stats",
     "save_norm_stats",
+    "validate_asset_id",
 ]

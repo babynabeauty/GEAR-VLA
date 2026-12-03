@@ -30,6 +30,7 @@ class RLDSDatasetSpec:
     schema_version: str
     split: str = "train"
     default_subsets: tuple[str, ...] = ()
+    legacy_dataset_names: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         for field_name in (

@@ -8,6 +8,7 @@ from typing import Any
 import yaml
 
 from gear_vla.models.gear_vla_config import GearVLAConfig, resolve_model_config
+from gear_vla.shared.assets import NORM_STATS_NAME, validate_asset_id
 from gear_vla.shared.paths import checkpoint_file, is_weight_path, resolve_path
 from gear_vla.shared.recipes import recipe_root, resolve_recipe
 
@@ -26,10 +27,13 @@ class PolicyConfig:
     execute_steps: int | None = None
     replan_interval: int | None = None
     timeout_s: float = 10.0
+    asset_id: str | None = None
 
     def validate(self) -> None:
         self.model.validate()
         self.robot.validate()
+        if self.asset_id is not None:
+            validate_asset_id(self.asset_id)
         self.model.state_projector_index(self.robot.state_projector_name)
         if self.robot.action_horizon != self.model.action_horizon:
             raise ValueError("Policy robot and model action horizons must match.")
@@ -120,16 +124,19 @@ def resolve_policy_checkpoint_path(
 
 def policy_normalization_path(config: PolicyConfig, checkpoint: Path) -> Path:
     directory = checkpoint.parent
-    bundled = directory / "assets" / get_robot_adapter(config.robot).kind / "norm_stats.json"
-    if bundled.is_file():
-        return bundled
-    generic = directory / "assets" / "default" / "norm_stats.json"
-    if generic.is_file():
-        return generic
-    if (directory / "assets").is_dir() or (
+    assets = directory / "assets"
+    robot_kind = get_robot_adapter(config.robot).kind
+    asset_id = config.asset_id or robot_kind
+    validate_asset_id(asset_id)
+    # Earlier training runs used the robot adapter name or the generic export directory.
+    for candidate_id in dict.fromkeys((asset_id, robot_kind, "default")):
+        candidate = assets / candidate_id / NORM_STATS_NAME
+        if candidate.is_file():
+            return candidate
+    if assets.is_dir() or (
         directory.name.isdigit() and checkpoint.name == "model.safetensors"
     ):
-        return bundled
+        return assets / asset_id / NORM_STATS_NAME
     assert config.normalization_path is not None
     return Path(config.normalization_path)
 

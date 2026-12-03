@@ -6,7 +6,7 @@
 
 GEAR-VLA combines a vision-language backbone with multi-view 3D features and a flow-matching action expert. This repository provides PyTorch code for policy fine-tuning, serving, and evaluation on LIBERO.
 
-[Fine-tune on your own robot data](examples/canonical_eef/README.md) · [Deploy your checkpoint](docs/remote_inference.md) · [LIBERO scripts](examples/libero/README.md) · [中文微调与部署指南](docs/libero_tutorial_zh.md)
+[Fine-tune on your own robot data](examples/custom_robot/README.md) · [Deploy your checkpoint](docs/remote_inference.md) · [LIBERO scripts](examples/libero/README.md) · [中文微调与部署指南](docs/finetuning_zh.md)
 
 ![GEAR-VLA connects the 2D and 3D vision encoders to the language model and the action expert.](https://huggingface.co/yuanzhang/GEAR-VLA/resolve/fef3809caab42dd736515354b355495459768763/images/gear-vla-overview.png)
 
@@ -14,7 +14,7 @@ GEAR-VLA combines a vision-language backbone with multi-view 3D features and a f
 
 | Model | Use | Weights |
 | --- | --- | --- |
-| GEAR-VLA Base | Pretrained vision-language-action policy for fine-tuning | [Hugging Face](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main/gear_vla_base) |
+| GEAR-VLA Base (`gear_vla_base`) | Pretrained vision-language-action policy for fine-tuning | [Hugging Face](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main/gear_vla_base) |
 
 ## Installation
 
@@ -37,14 +37,14 @@ python scripts/download_backbone.py
 
 ## Fine-tune on your own data
 
-The single-arm example uses 20 Hz demonstrations with a measured tool pose, gripper opening, seven joint positions, two RGB views, and a language instruction. Place TFDS/RLDS episodes under `data/my_robot_rlds/`, or use the example converter for one NPZ recording per episode. Supply the compatible frozen dual-frame LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt` to generate training targets. [Data conversion and training guide](examples/canonical_eef/README.md)
+Use `my_robot` to fine-tune Base on your demonstrations. The template covers a seven-joint arm recorded at 20 Hz with an external camera and a wrist camera. Place TFDS/RLDS episodes under `data/my_robot/` or use the included NPZ converter. The training recipe uses a frozen dual-frame LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt`. [Custom robot template and input fields](examples/custom_robot/README.md)
 
 Download GEAR-VLA Base, compute statistics from your demonstrations, then start the eight-GPU fine-tune.
 
 ```bash
 hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/config.json --local-dir checkpoints
-python scripts/compute_norm_stats.py --config gear_vla_single_arm
-torchrun --standalone --nproc-per-node=8 scripts/train.py --config gear_vla_single_arm
+python scripts/compute_norm_stats.py --config my_robot
+torchrun --standalone --nproc-per-node=8 scripts/train.py --config my_robot
 ```
 
 ## Run a policy
@@ -52,26 +52,26 @@ torchrun --standalone --nproc-per-node=8 scripts/train.py --config gear_vla_sing
 After the first checkpoint is saved at step 5000, serve your training run. The server loads the latest saved step and its paired statistics. Add `--step 5000` to select that checkpoint explicitly.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_single_arm --run-dir runs/gear_vla_single_arm
+python scripts/serve_policy.py --config my_robot --run-dir runs/my_robot
 ```
 
 Send an example observation from a second terminal. The client prints `(30, 7)` for the predicted action chunk. [Remote deployment and observation fields](docs/remote_inference.md#send-one-observation)
 
 ```bash
 python -m pip install ./packages/gear-vla-client
-python examples/canonical_eef/client.py
+python examples/custom_robot/client.py
 ```
 
 ## Fine-tune on LIBERO
 
-With the Base and tokenizer prepared, place absolute-pose demonstrations under `data/libero_abs_rlds/`. Compute their statistics, then launch fine-tuning. [LIBERO training inputs](examples/libero/README.md#fine-tune)
+With Base and the tokenizer prepared, place absolute-pose demonstrations under `data/libero_abs_rlds/`. Compute their statistics, then launch fine-tuning with `gear_vla_libero`. [Training inputs](examples/libero/README.md#fine-tune) · [Training script](examples/libero/run_post_training.sh)
 
 ```bash
 python scripts/compute_norm_stats.py --config gear_vla_libero
 examples/libero/run_post_training.sh
 ```
 
-Serve that run with `python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero`. On the prepared simulator host, run `examples/libero/run_all_suites.sh` to evaluate all five suites and write `runs/libero_eval/summary.json`. [Simulator setup and evaluation](examples/libero/README.md#run-the-evaluation)
+Serve that run with `python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero`. On the prepared simulator host, run `examples/libero/run_all_suites.sh` to evaluate your checkpoint across all five suites. Results are written to `runs/libero_eval/summary.json`. [Simulator setup](examples/libero/README.md#run-the-evaluation) · [Five-suite evaluation script](examples/libero/run_all_suites.sh)
 
 ## Evaluation
 
@@ -87,7 +87,7 @@ The project reports the following results for one policy checkpoint across all f
 
 - [LIBERO](examples/libero/README.md) trains a policy and evaluates it in simulation.
 - [SPPRO](examples/sppro/README.md) runs offline inference from an observation file.
-- [Custom robot data](examples/canonical_eef/README.md) walks through single-arm data preparation, fine-tuning, and a first inference request.
+- [Custom robot data](examples/custom_robot/README.md) walks through single-arm data preparation, fine-tuning, and a first inference request.
 
 ## Citation and license
 

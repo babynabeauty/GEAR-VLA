@@ -33,7 +33,8 @@ def _numpy(value: Any, *, dtype: Any | None = None) -> np.ndarray:
 class MinimalRobotRLDSAdapter:
     spec = RLDSDatasetSpec(
         name="my_robot",
-        dataset_name="my_robot_rlds",
+        dataset_name="my_robot",
+        legacy_dataset_names=("my_robot_rlds",),
         robot_kind="sppro",
         primary_camera="cam_head",
         schema_version="1",

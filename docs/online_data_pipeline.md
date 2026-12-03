@@ -69,12 +69,13 @@ hold targets. Explicit segment boundaries stop a chunk and mask later targets.
 
 ## Configuration
 
-The `data` section of a training YAML selects the source, robot, and statistics file. The single-arm recipe uses the packaged reached-EEF adapter. [Recording conversion and fine-tuning](../examples/canonical_eef/README.md)
+The `data` section of a training YAML selects the source, robot, and statistics file. The single-arm recipe uses the packaged reached-EEF adapter. [Recording conversion and fine-tuning](../examples/custom_robot/README.md)
 
 ```yaml
 data:
+  asset_id: my_robot
   source:
-    path: data/my_robot_rlds
+    path: data/my_robot
     adapter: my_robot
     adapter_modules: [gear_vla.examples.minimal_rlds_adapter]
     action_frequency_hz: 20.0
@@ -86,7 +87,7 @@ data:
 Generate masked statistics directly from the example configuration. For your own training YAML, pass its path to `--config`.
 
 ```bash
-python scripts/compute_norm_stats.py --config gear_vla_single_arm
+python scripts/compute_norm_stats.py --config my_robot
 ```
 
 Training and normalization must use the same adapter, source action frequency,

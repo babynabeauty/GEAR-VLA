@@ -16,7 +16,7 @@ from gear_vla.datasets.rlds import (
 from gear_vla.models.gear_vla_config import GearVLAConfig, canonical_projector_name, resolve_model_config
 from gear_vla.policies.policy_config import parse_robot_config
 from gear_vla.policies.robot_adapters import RobotPolicyConfig, get_robot_adapter
-from gear_vla.shared.assets import load_norm_stats
+from gear_vla.shared.assets import load_norm_stats, validate_asset_id
 from gear_vla.shared.paths import is_weight_path, resolve_path
 from gear_vla.shared.recipes import recipe_root, resolve_recipe
 
@@ -108,14 +108,17 @@ class DataConfig:
     single_to_bimanual_random_pad: bool = False
     latent_action_target_source: Literal["offline", "online"] = "offline"
     latent_action_tokenizer_path: Path | None = None
+    asset_id: str | None = None
 
     @property
     def dataset_name(self) -> str:
-        return self.source.resolve_adapter().spec.dataset_name
+        return self.asset_id or self.source.resolve_adapter().spec.dataset_name
 
     def validate(self) -> None:
         self.source.validate()
         self.loader.validate()
+        if self.asset_id is not None:
+            validate_asset_id(self.asset_id)
         if not isinstance(self.bimanual, bool):
             raise TypeError("data.bimanual must be boolean.")
         if not isinstance(self.single_to_bimanual_random_pad, bool):
@@ -357,12 +360,19 @@ def _validate_normalization_artifact(
     source: RldsSourceConfig,
     robot: RobotPolicyConfig,
     model: GearVLAConfig,
+    asset_id: str | None,
 ) -> None:
     if payload.get("format") not in {"gear-vla-canonical-norm-v1", "gear-vla-canonical-norm-v2"}:
         return
     adapter = source.resolve_adapter()
+    dataset_name = _get_normalization_metadata(payload, ("dataset_name",))
+    expected_name = asset_id or adapter.spec.dataset_name
+    aliases = adapter.spec.legacy_dataset_names if expected_name == adapter.spec.dataset_name else ()
+    if dataset_name not in (expected_name, *aliases):
+        raise ValueError(
+            f"Normalization dataset_name {dataset_name!r} does not match {expected_name!r}."
+        )
     expected_metadata = (
-        (("dataset_name",), adapter.spec.dataset_name),
         (("contract", "action_horizon"), robot.action_horizon),
         (("contract", "action_dim"), model.action_dim),
         (("contract", "projector_state_dim"), robot.state_projector_input_dim),
@@ -447,6 +457,7 @@ def get_config(path: str | Path) -> TrainConfig:
             source=data["source"],
             robot=data["robot"],
             model=values["model"],
+            asset_id=data.get("asset_id"),
         )
     data["norm_stats"] = norm_stats
     values["data"] = DataConfig(**data)

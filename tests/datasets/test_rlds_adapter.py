@@ -195,9 +195,7 @@ def test_external_rlds_adapter_module_registers_the_example() -> None:
     )
 
     assert loaded == ("gear_vla.examples.minimal_rlds_adapter",)
-    assert get_rlds_dataset_adapter("my_robot").spec.dataset_name == (
-        "my_robot_rlds"
-    )
+    assert get_rlds_dataset_adapter("my_robot").spec.dataset_name == "my_robot"
 
 
 class _TruncatingAdapter(_ExampleAdapter):

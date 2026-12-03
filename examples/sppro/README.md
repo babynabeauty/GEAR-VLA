@@ -15,13 +15,13 @@ state/action masks during statistics and training.
 
 The [sample data configuration](data_config.yaml) expects a 30 Hz export under
 `data/sppro_rlds/` that follows the example adapter's schema. For a different
-recording schema, configure its adapter before computing statistics. To run offline inference from the [single-arm example](../canonical_eef/README.md), use a saved checkpoint and a recorded observation.
+recording schema, configure its adapter before computing statistics. To run offline inference from the [single-arm example](../custom_robot/README.md), use a saved checkpoint and a recorded observation.
 
 ```bash
-python examples/sppro/run_policy.py --config gear_vla_single_arm --checkpoint runs/gear_vla_single_arm/5000 --observation observation.npz
+python examples/sppro/run_policy.py --config my_robot --checkpoint runs/my_robot/5000 --observation observation.npz
 ```
 
-The single-arm preset loads the weights and `assets/sppro/norm_stats.json` from that checkpoint directory. For a compatible bimanual checkpoint, select the `gear_vla_sppro` preset. It also supports legacy standalone weights with statistics at `artifacts/sppro/norm_stats.json`.
+The single-arm preset loads the weights and `assets/my_robot/norm_stats.json` from that checkpoint directory. For a compatible bimanual checkpoint, select the `gear_vla_sppro` preset. It also supports legacy standalone weights with statistics at `artifacts/sppro/norm_stats.json`.
 For exact resume, keep the complete numbered training directory. Older
 `.pt` checkpoints use a matching `.state/` directory.
 

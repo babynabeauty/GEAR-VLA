@@ -25,7 +25,7 @@ def _write_norm_artifact(
 ) -> Path:
     artifact = {
         "format": "gear-vla-canonical-norm-v2",
-        "dataset_name": "my_robot_rlds",
+        "dataset_name": "my_robot",
         "source_adapter": {"name": "my_robot", "schema_version": "1"},
         "contract": {
             "action_horizon": 2,
@@ -111,10 +111,24 @@ def test_config_rejects_incomplete_normalization_contract(tmp_path: Path) -> Non
         get_config(config_path)
 
 
-def test_config_accepts_reference_tail_normalization_contract(tmp_path: Path) -> None:
-    config = get_config(_write_debug_config(tmp_path, _write_norm_artifact(tmp_path)))
+@pytest.mark.parametrize("dataset_name", ["my_robot", "my_robot_rlds"])
+def test_config_accepts_reference_tail_normalization_contract(tmp_path: Path, dataset_name: str) -> None:
+    norm = _write_norm_artifact(tmp_path, field_path=("dataset_name",), value=dataset_name)
+    config = get_config(_write_debug_config(tmp_path, norm))
 
-    assert config.data.dataset_name == "my_robot_rlds"
+    assert config.data.dataset_name == "my_robot"
+
+
+def test_copied_template_uses_its_own_data_with_the_same_decoder(tmp_path: Path) -> None:
+    norm = _write_norm_artifact(tmp_path)
+    config_path = _write_debug_config(tmp_path, norm)
+    payload = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    payload["data"]["asset_id"] = "panda"
+    config_path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="dataset_name"):
+        get_config(config_path)
+    _write_norm_artifact(tmp_path, field_path=("dataset_name",), value="panda")
+    assert get_config(config_path).data.dataset_name == "panda"
 
 
 def test_training_resolves_environment_normalization(
@@ -125,13 +139,13 @@ def test_training_resolves_environment_normalization(
     config_path = _write_debug_config(tmp_path, norm_path)
     config_path.write_text(config_path.read_text().replace(str(norm_path), "${GEAR_VLA_TEST_NORM}"))
 
-    assert get_config(config_path).data.dataset_name == "my_robot_rlds"
+    assert get_config(config_path).data.dataset_name == "my_robot"
 
 
 def test_config_accepts_reference_artifact_without_adapter_metadata(tmp_path: Path) -> None:
     norm_path = _write_norm_artifact(tmp_path, field_path=("source_adapter",), value=_MISSING)
 
-    assert get_config(_write_debug_config(tmp_path, norm_path)).data.dataset_name == "my_robot_rlds"
+    assert get_config(_write_debug_config(tmp_path, norm_path)).data.dataset_name == "my_robot"
 
 
 def test_programmatic_data_config_accepts_statistics_without_metadata(tmp_path: Path) -> None:

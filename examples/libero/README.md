@@ -1,6 +1,6 @@
 # LIBERO
 
-Fine-tune GEAR-VLA Base on LIBERO demonstrations and evaluate the checkpoint saved by your run. Run all commands from the GEAR-VLA repository root. The training launcher uses eight CUDA GPUs by default. The simulator setup targets x86-64 Linux with Python 3.10. [Training launcher](run_post_training.sh) · [Five-suite evaluation script](run_all_suites.sh) · [中文指南](../../docs/libero_tutorial_zh.md#运行评测)
+Fine-tune GEAR-VLA Base on LIBERO demonstrations and evaluate the checkpoint saved by your run. Run all commands from the GEAR-VLA repository root. The training launcher uses eight CUDA GPUs by default. The simulator setup targets x86-64 Linux with Python 3.10. [Training launcher](run_post_training.sh) · [Five-suite evaluation script](run_all_suites.sh) · [中文指南](../../docs/finetuning_zh.md#运行评测)
 
 ## Fine-tune
 

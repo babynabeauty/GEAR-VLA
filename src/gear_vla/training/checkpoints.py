@@ -30,6 +30,7 @@ from gear_vla.shared.assets import (
     content_hash,
     file_sha256,
     save_norm_stats,
+    validate_asset_id,
 )
 
 if TYPE_CHECKING:
@@ -224,8 +225,7 @@ def _save_step_weights(
     stats: Mapping[str, Any],
     asset_id: str,
 ) -> None:
-    if not asset_id or Path(asset_id).name != asset_id or asset_id in {".", ".."}:
-        raise ValueError(f"Invalid normalization asset name: {asset_id!r}")
+    validate_asset_id(asset_id)
     VlaCheckpoint.save(staging / "model.safetensors", contract=contract, model_state=weights)
     save_norm_stats(stats, staging / "assets" / asset_id / NORM_STATS_NAME)
 

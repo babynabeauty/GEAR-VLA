@@ -91,6 +91,9 @@ gear_vla = [
 "share/gear-vla/configs/policy" = ["configs/policy/gear_vla_*.yaml"]
 "share/gear-vla/configs/stage1" = ["configs/stage1/gear_vla_*.yaml"]
 "share/gear-vla/configs/stage2" = ["configs/stage2/gear_vla_*.yaml"]
+"share/gear-vla/examples/custom_robot" = [
+    "examples/custom_robot/*.yaml", "examples/custom_robot/*.py", "examples/custom_robot/README.md",
+]
 "share/gear-vla/physical_intelligence_fast" = [
     "third_party/physical_intelligence_fast/README.md",
     "third_party/physical_intelligence_fast/__init__.py",

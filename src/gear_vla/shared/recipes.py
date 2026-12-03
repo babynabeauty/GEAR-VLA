@@ -21,6 +21,8 @@ _LEGACY_NAMES = {
     "sppro_policy": "gear_vla_sppro",
 }
 
+_CUSTOM_ROBOT_CONFIG = {"stage2": "train.yaml", "policy": "policy.yaml"}
+
 
 def _installed_configs() -> Path:
     return Path(sysconfig.get_path("data")) / "share" / "gear-vla" / "configs"
@@ -49,11 +51,15 @@ def resolve_recipe(value: str | Path, *, groups: tuple[str, ...]) -> Path:
                 renamed = root / group / (_LEGACY_NAMES[path.name] + ".yaml")
                 if renamed.is_file():
                     return renamed.resolve()
+            if path.name == "my_robot" and group in _CUSTOM_ROBOT_CONFIG:
+                template = root.parent / "examples" / "custom_robot" / _CUSTOM_ROBOT_CONFIG[group]
+                if template.is_file():
+                    return template.resolve()
     raise FileNotFoundError(f"Unknown {'/'.join(groups)} recipe: {value}")
 
 
 def recipe_root(path: Path) -> Path:
-    if path.is_relative_to(_installed_configs()):
+    if path.is_relative_to(_installed_configs().parent):
         return Path.cwd()
     return next(
         (parent for parent in path.parents if (parent / "pyproject.toml").is_file()),

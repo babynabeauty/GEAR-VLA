@@ -300,7 +300,7 @@ class Trainer:
             model=self.model,
             model_config=config.model,
             norm_stats=self.data_loader.norm_stats,
-            asset_id=get_robot_adapter(config.data.robot).kind,
+            asset_id=config.data.asset_id or get_robot_adapter(config.data.robot).kind,
             optimizer=self.optimizer,
             scheduler=self.scheduler,
             parallel_runtime=self.parallel_runtime,

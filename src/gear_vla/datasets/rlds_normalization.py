@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from gear_vla.shared.assets import content_hash, save_norm_stats
+from gear_vla.shared.assets import content_hash, save_norm_stats, validate_asset_id
 
 from .eef import (
     ACTION_DIM,
@@ -115,9 +115,12 @@ def create_rlds_normalization_artifact(
     source: RldsDataSource,
     *,
     max_samples: int | None = None,
+    asset_id: str | None = None,
 ) -> dict[str, Any]:
     """Create exact masked statistics from online canonical trajectories."""
 
+    if asset_id is not None:
+        validate_asset_id(asset_id)
     statistics, sample_count = _compute_statistics(
         source,
         max_samples=max_samples,
@@ -126,7 +129,7 @@ def create_rlds_normalization_artifact(
     payload = {
         "format": "gear-vla-canonical-norm-v2",
         "source_format": "online_rlds",
-        "dataset_name": source.adapter.spec.dataset_name,
+        "dataset_name": asset_id or source.adapter.spec.dataset_name,
         "source_adapter": {
             "name": source.adapter.spec.name,
             "schema_version": source.adapter.spec.schema_version,
@@ -164,12 +167,14 @@ def write_rlds_normalization_artifact(
     output: str | Path,
     *,
     max_samples: int | None = None,
+    asset_id: str | None = None,
 ) -> dict[str, Any]:
     """Build and write an online RLDS normalization artifact."""
 
     artifact = create_rlds_normalization_artifact(
         source,
         max_samples=max_samples,
+        asset_id=asset_id,
     )
     save_norm_stats(artifact, output)
     return artifact

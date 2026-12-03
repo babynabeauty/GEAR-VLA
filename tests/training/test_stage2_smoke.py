@@ -125,6 +125,7 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
             ),
             robot=robot_config,
             norm_stats=norm_stats,
+            asset_id=None if legacy_resume else "my_robot",
             loader=DataLoaderConfig(shuffle=False),
         ),
         weight_loader=WeightLoaderConfig(
@@ -164,6 +165,8 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
 
     assert result.global_step == 2
     assert result.checkpoint_path.is_file()
+    asset_id = "sppro" if legacy_resume else "my_robot"
+    assert (result.checkpoint_path.parent / "assets" / asset_id / "norm_stats.json").is_file()
     assert sorted(path.parent.name for path in config.checkpoint_dir.glob("*/model.safetensors")) == ["1", "2"]
     assert model.action_scale.item() != 1.0
     records = [
@@ -182,6 +185,7 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
             model=model_config,
             robot=robot_config,
             normalization_path=str(config.checkpoint_dir / "norm_stats.json"),
+            asset_id="my_robot",
             num_steps=2,
         ),
         checkpoint_path=result.checkpoint_path,
@@ -215,6 +219,7 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
     resumed_config = replace(
         train_script.load_train_config(["--config", "debug_stage2", *resume_args]),
         checkpoint_dir=tmp_path / "stage2-resumed",
+        data=replace(config.data, asset_id="my_robot"),
         num_train_steps=3,
     )
     assert resumed_config.resume_from_checkpoint == resume_path
@@ -230,6 +235,7 @@ def test_full_policy_finetuning_trains_two_steps_and_serves_checkpoint(
 
     assert resumed_result.global_step == 3
     assert resumed_result.checkpoint_path == resumed_config.checkpoint_dir / "3/model.safetensors"
+    assert (resumed_result.checkpoint_path.parent / "assets/my_robot/norm_stats.json").is_file()
     trainer_state = torch.load(
         checkpoint_state_dir(resumed_result.checkpoint_path) / "metadata.pt",
         weights_only=True,

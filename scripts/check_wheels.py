@@ -64,6 +64,9 @@ def check_wheel(wheel: Path, root: Path) -> None:
                 notices[f"physical_intelligence_fast/{path.name}"] = path
         for path in (root / "configs").glob("*/gear_vla_*.yaml"):
             notices[path.relative_to(root).as_posix()] = path
+        for name in ("README.md", "convert_data.py", "client.py", "train.yaml", "policy.yaml"):
+            relative = f"examples/custom_robot/{name}"
+            notices[relative] = root / relative
     for directory in license_dirs:
         for path in directory.iterdir():
             if path.is_file():
