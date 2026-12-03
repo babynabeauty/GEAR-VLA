@@ -14,29 +14,66 @@ from scipy.spatial.transform import Rotation
 from gear_vla.datasets.libero_rlds import LIBERO_SUBSETS
 
 
-def hand_to_grip_site(model_xml: str) -> Rotation:
-    """The saved quaternion is for the hand body. OSC controls its grip site."""
-    root = ElementTree.fromstring(model_xml)
-    hand = root.find(".//body[@name='robot0_right_hand']")
-    if hand is None:
-        raise ValueError("Missing Panda hand body in the episode model XML.")
-    site = hand.find(".//site[@name='gripper0_grip_site']")
-    if site is None:
+def grip_site_poses(
+    model_xml: str, initial_state: np.ndarray, recorded_joints: np.ndarray
+) -> tuple[np.ndarray, Rotation]:
+    """Forward kinematics at the initial state and each post-action observation."""
+    world = ElementTree.fromstring(model_xml).find("worldbody")
+    site = None if world is None else world.find(".//site[@name='gripper0_grip_site']")
+    if site is None or world is None:
         raise ValueError("Missing Panda grip site in the episode model XML.")
-    parents = {child: parent for parent in hand.iter() for child in parent}
-    rotation = Rotation.identity()
+    # A flattened MuJoCo state starts with time, then qpos in model joint order.
+    names = [f"robot0_joint{i}" for i in range(1, 8)]
+    offsets = {}
+    column = 1
+    for joint in world.iter():
+        if joint.tag in ("joint", "freejoint"):
+            kind = "free" if joint.tag == "freejoint" else joint.get("type", "hinge")
+            offsets[joint.get("name")] = column
+            column += {"free": 7, "ball": 4, "hinge": 1, "slide": 1}[kind]
+    if not all(name in offsets for name in names) or len(initial_state) < column:
+        raise ValueError("The stored simulator state does not match the Panda model.")
+    qpos = np.vstack((initial_state[[offsets[n] for n in names]], recorded_joints))
+    if not np.isfinite(qpos).all():
+        raise ValueError("Panda joint positions must be finite.")
+
+    parents = {child: parent for parent in world.iter() for child in parent}
+    chain = []
     node = site
-    while node is not hand:
-        if node.find("joint") is not None or any(
-            k in node.attrib for k in ("euler", "axisangle", "xyaxes", "zaxis")
-        ):
-            raise ValueError(
-                "Expected a rigid quaternion transform from the Panda hand to the grip site."
-            )
-        wxyz = np.asarray(node.get("quat", "1 0 0 0").split(), dtype=float)
-        rotation = Rotation.from_quat(np.roll(wxyz, -1)) * rotation
+    while node is not world:
+        chain.append(node)
         node = parents[node]
-    return rotation
+    position = np.zeros((len(qpos), 3))
+    rotation = Rotation.identity(len(qpos))
+    arm_joints = []
+    for node in reversed(chain):
+        if any(k in node.attrib for k in ("euler", "axisangle", "xyaxes", "zaxis")):
+            raise ValueError(
+                "Expected quaternion body frames in the official Panda model."
+            )
+        position += rotation.apply(
+            np.asarray(node.get("pos", "0 0 0").split(), dtype=float)
+        )
+        quat = np.asarray(node.get("quat", "1 0 0 0").split(), dtype=float)
+        rotation = rotation * Rotation.from_quat(np.roll(quat, -1))
+        for joint in node.findall("joint"):
+            name = joint.get("name")
+            if name not in names or joint.get("type", "hinge") != "hinge":
+                raise ValueError(
+                    "Expected the seven Panda hinge joints on the grip-site chain."
+                )
+            arm_joints.append(name)
+            axis = np.asarray(joint.get("axis", "0 0 1").split(), dtype=float)
+            anchor = np.asarray(joint.get("pos", "0 0 0").split(), dtype=float)
+            angle = qpos[:, names.index(name)] - float(joint.get("ref", 0))
+            turned = rotation * Rotation.from_rotvec(
+                angle[:, None] * (axis / np.linalg.norm(axis))
+            )
+            position += rotation.apply(anchor) - turned.apply(anchor)
+            rotation = turned
+    if arm_joints != names:
+        raise ValueError("Incomplete Panda joint chain in the episode model XML.")
+    return position, rotation
 
 
 def controller_bounds(env: dict) -> tuple[np.ndarray, ...]:
@@ -72,17 +109,19 @@ def read_episode(
 ) -> dict | None:
     obs = episode["obs"]
     actions = episode["actions"][:]
-    reached = obs["ee_states"][:]
+    joints = obs["joint_states"][:]
     fingers = obs["gripper_states"][:]
     count = len(actions)
     if (
         actions.shape != (count, 7)
-        or reached.shape != (count, 6)
+        or joints.shape != (count, 7)
+        or episode["states"].ndim != 2
+        or episode["states"].shape[0] != count
         or fingers.shape != (count, 2)
-        or not all(np.isfinite(x).all() for x in (actions, reached, fingers))
+        or not all(np.isfinite(x).all() for x in (actions, fingers))
     ):
         raise ValueError(
-            "Expected finite actions [T,7], ee_states [T,6] and gripper_states [T,2]."
+            "Expected actions [T,7], simulator states [T,D], joint_states [T,7] and gripper_states [T,2]."
         )
     if not np.isin(actions[:, 6], [-1, 1]).all():
         raise ValueError(
@@ -97,33 +136,31 @@ def read_episode(
             or images.dtype != np.uint8
         ):
             raise ValueError(f"Expected {key} to contain uint8 images [T,H,W,3].")
-    # LIBERO writes obs[i] after executing actions[i]. The next action is the
-    # first one with a matching saved pre-action image and reached pose.
     lo, hi, out_lo, out_hi = bounds
-    delta = out_lo + (np.clip(actions[1:, :6], lo, hi) - lo) * (
+    delta = out_lo + (np.clip(actions[:, :6], lo, hi) - lo) * (
         (out_hi - out_lo) / (hi - lo)
     )
     turning = np.flatnonzero(np.any(delta[:, 3:] != 0, axis=1))
     if not turning.size:
         return None
     first = int(turning[0])
-    site = Rotation.from_rotvec(reached[:, 3:]) * hand_to_grip_site(
-        episode.attrs["model_file"]
+    # OSC refreshes kinematics before setting a goal. LIBERO records joint
+    # observations after stepping, so joints[t-1] is the input for action[t].
+    position, site = grip_site_poses(
+        episode.attrs["model_file"], episode["states"][0], joints
     )
     goals = (Rotation.from_rotvec(delta[turning, 3:]) * site[turning]).as_rotvec()
     # robosuite 1.4 keeps the last orientation goal on a zero rotation
     # command. Its goal before the first observable turn is unavailable.
-    previous_goal = (
-        np.searchsorted(turning, np.arange(first, count - 1), side="right") - 1
-    )
-    state = np.column_stack((reached[:, :3], site.as_rotvec(), fingers)).astype(
+    previous_goal = np.searchsorted(turning, np.arange(first, count), side="right") - 1
+    state = np.column_stack((position[1:], site[1:].as_rotvec(), fingers)).astype(
         np.float32
     )
     target = np.column_stack(
         (
-            reached[first:-1, :3] + delta[first:, :3],
+            position[first:-1] + delta[first:, :3],
             goals[previous_goal],
-            (actions[first + 1 :, 6] + 1) / 2,
+            (actions[first:, 6] + 1) / 2,
         )
     ).astype(np.float32)
     # Match the two camera conventions in the LIBERO deployment client.
@@ -131,14 +168,13 @@ def read_episode(
     vertical = 1 if convention == "opengl" else -1
     # GEAR resamples the commanded pose trajectory at future timestamps.
     # Store goal[t] with the post-action frame at t so an anchor trains on goal[t+1].
-    start = first + 1
-    head = obs["agentview_rgb"][start:][:, ::-vertical, ::-1, ::-1]
-    wrist = obs["eye_in_hand_rgb"][start:][:, ::vertical, :, ::-1]
+    head = obs["agentview_rgb"][first:][:, ::-vertical, ::-1, ::-1]
+    wrist = obs["eye_in_hand_rgb"][first:][:, ::vertical, :, ::-1]
     return {
         "steps": [
             {
                 "observation": {
-                    "state": state[start + i],
+                    "state": state[first + i],
                     "image": head[i],
                     "wrist_image": wrist[i],
                 },

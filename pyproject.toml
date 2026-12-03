@@ -49,6 +49,8 @@ Models = "https://huggingface.co/yuanzhang/GEAR-VLA"
 [project.optional-dependencies]
 rlds = [
     "h5py>=3.8,<4",
+    # TFDS uses the importlib_resources backport when preparing a local builder.
+    "importlib-resources>=5.9",
     "tensorflow>=2.15,<2.17",
     "tensorflow-datasets>=4.9,<5",
     # TF 2.15/2.16 uses protobuf <5. Metadata 1.21 imports the newer runtime API.
