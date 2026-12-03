@@ -38,7 +38,7 @@ Resume an interrupted run with `examples/libero/run_post_training.sh --resume-st
 python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero
 ```
 
-**Simulator host, once.** Prepare a LIBERO checkout and its headless environment. Rerun setup after moving the checkout so it can regenerate local asset paths.
+**Simulator host, once.** The launcher defaults to headless OSMesa rendering. On Ubuntu, install the `libosmesa6` system package if it is missing. Then prepare the LIBERO checkout and its Python environment. Rerun setup after moving the checkout to regenerate local asset paths. [MuJoCo rendering backends](https://mujoco.readthedocs.io/en/latest/programming/rendering.html)
 
 ```bash
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git ../LIBERO

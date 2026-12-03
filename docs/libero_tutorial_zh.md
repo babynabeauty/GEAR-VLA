@@ -75,7 +75,7 @@ examples/libero/run_post_training.sh
 python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero
 ```
 
-**从模拟器发起评测。** 在 x86-64 Linux 上用 Python 3.10 完成一次环境安装，然后先运行两步连通性检查，再运行五套任务。
+**从模拟器发起评测。** 默认使用 OSMesa 无头渲染，Ubuntu 上需要系统库 `libosmesa6`。在 x86-64 Linux 上用 Python 3.10 完成一次环境安装，再运行两步连通性检查和五套评测。
 
 ```bash
 git clone https://github.com/Lifelong-Robot-Learning/LIBERO.git ../LIBERO
