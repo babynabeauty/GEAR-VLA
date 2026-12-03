@@ -3,8 +3,7 @@
 gear-vla-client contains the robot-side transport and execution runtime. It
 has no Torch or training dependency.
 
-To connect to a LIBERO model server, install the client, check server health,
-and send one observation. [Remote inference walkthrough](../../docs/remote_inference.md#send-one-observation)
+To connect to your model server, install the client and send an observation using the example for your robot. [Single-arm inference](../../docs/remote_inference.md#send-one-observation) · [LIBERO inference](../../docs/remote_inference.md#run-in-the-simulator)
 
 Install with `pip install ./packages/gear-vla-client`. NumPy, SciPy, msgpack,
 and websockets are installed automatically. For LIBERO image preprocessing,

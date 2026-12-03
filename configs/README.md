@@ -6,7 +6,8 @@ Pass a preset name or a YAML file to `scripts/train.py --config` and `scripts/se
 
 | Preset | Policy | Normalization |
 | --- | --- | --- |
-| [`gear_vla_libero`](policy/gear_vla_libero.yaml) | GEAR-VLA-LIBERO or a policy fine-tuned on LIBERO | `assets/libero/norm_stats.json` in the checkpoint directory |
+| [`gear_vla_single_arm`](policy/gear_vla_single_arm.yaml) | Single-arm policy from your demonstrations | `assets/sppro/norm_stats.json` in the checkpoint directory |
+| [`gear_vla_libero`](policy/gear_vla_libero.yaml) | Your LIBERO training checkpoint | `assets/libero/norm_stats.json` in the checkpoint directory |
 | [`gear_vla_sppro`](policy/gear_vla_sppro.yaml) | SPPRO offline inference | `artifacts/sppro/norm_stats.json` |
 
 For a training run, `--run-dir` loads the highest saved step and its statistics. Add `--step 5000` to select a step. For a portable checkpoint, pass its directory to `--checkpoint`.
@@ -15,6 +16,7 @@ For a training run, `--run-dir` loads the highest saved step and its statistics.
 
 | Preset | Dataset and objective | Initialization |
 | --- | --- | --- |
+| [`gear_vla_single_arm`](stage2/gear_vla_single_arm.yaml) | Seven-joint, single-arm RLDS demonstrations with text, latent-action, and flow losses | GEAR-VLA Base |
 | [`gear_vla_libero_align`](stage1/gear_vla_libero_align.yaml) | Optional state-projector alignment | GEAR-VLA Base |
 | [`gear_vla_libero`](stage2/gear_vla_libero.yaml) | Multi-suite fine-tuning with text, latent-action, and flow losses | GEAR-VLA Base |
 | [`gear_vla_libero_joint`](stage2/gear_vla_libero_joint.yaml) | Multi-suite latent-action and flow training | GEAR-VLA Base |
@@ -28,7 +30,7 @@ All LIBERO recipes load `checkpoints/gear_vla_base/model.safetensors`. To select
 
 All LIBERO training presets use `data/libero_abs_rlds/`, `artifacts/libero/norm_stats.json`, and the LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt`. The per-suite presets apply wrist or state dropout with probability 0.4 each. The data subsets, losses, and dropout probabilities are specified in each YAML.
 
-Each training step is saved in `runs/<preset>/<step>/`. It contains `model.safetensors`, the paired `assets/libero/norm_stats.json`, and the state needed for exact resume. Older `.pt` checkpoints and their matching `.state/` directories can also be resumed.
+At each checkpoint interval, the trainer writes weights, the paired statistics, and the state for exact resume to `runs/<preset>/<step>/`. The single-arm example saves its statistics under `assets/sppro/` and the LIBERO recipes use `assets/libero/`. Older `.pt` checkpoints and their matching `.state/` directories can also be resumed.
 
 When moving a run, set `model.base_model_path` in the recipe to the new backbone directory. Trainer state v3 verifies the model, tokenizer, and processor files by content. For v2 states, the loader compares the old and new directories when both are accessible. If the original directory is unavailable, it logs a warning and uses the supplied backbone.
 

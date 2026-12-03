@@ -1,36 +1,54 @@
-# Custom Robot RLDS Example
+# Fine-tune GEAR-VLA on your robot
 
-RLDS is the production data boundary. Recordings must first be written as a
-valid TFDS/RLDS dataset containing `dataset_info.json` and TFRecord shards.
-Training reads images, language and robot fields from the same episode and
-builds canonical supervision online.
+This example fine-tunes GEAR-VLA Base on demonstrations from a seven-joint arm with an external camera and a wrist camera. It uses the same `gear_vla_single_arm` preset name for statistics, training, and serving. Run commands from the repository root. [中文指南](../../docs/libero_tutorial_zh.md#使用自己的数据微调)
 
-`gear_vla.examples.minimal_rlds_adapter` is the only robot-specific dataset
-code in this example. It defines:
+On a Linux CUDA training host, install the model and training dependencies, including the `rlds` and `distributed` extras, and download the pinned 9B backbone. [Installation](../../README.md#installation)
 
-- `RLDSDatasetSpec`: registry name, schema version, policy robot kind, primary
-  camera, and optional default subsets;
-- `decode_eef_episode()`: reached EEF pose, optional absolute commands,
-  gripper and joints, with access to episode-level calibration;
-- `decode_observation()`: images plus step- or episode-level language.
+## 1. Prepare the demonstrations
 
-The framework owns TFDS discovery, stable episode/step ordinals, temporal
-resampling, canonical 20D actions, masks, sharding, normalization, distributed
-DataLoader iteration and record construction.
+If your demonstrations are already TFDS/RLDS, place the `train` split with its `dataset_info.json` and TFRecord shards under `data/my_robot_rlds/`. The sample adapter reads the following fields.
 
-Place a 20 Hz custom RLDS export in `data/my_robot_rlds/` and compute its normalization statistics with the supplied data configuration.
+| Field | Expected value |
+| --- | --- |
+| `observation.eef_pose` | `4 × 4` reached tool pose in the robot base frame, with translation in metres |
+| `observation.gripper_open` | Gripper openness from 0 (closed) to 1 (open) |
+| `observation.joint_position` | Seven joint positions in a consistent order, in radians for revolute joints |
+| `observation.image`, `observation.wrist_image` | External and wrist RGB images, `uint8` in height × width × 3 layout |
+| `language_instruction` | A string or UTF-8 bytes, at step or episode level |
+
+For raw recordings, the example converter accepts one `.npz` per episode in `recordings/`. Store arrays named `eef_pose`, `gripper_open`, `joint_position`, `image` and `wrist_image` with the same leading time dimension, and a scalar string `language_instruction`. After installing the training dependencies, run this command to write the `train` split to `data/my_robot_rlds/single_arm/1.0.0/`. [Example converter](convert_data.py)
 
 ```bash
-python scripts/compute_norm_stats.py --config examples/canonical_eef/data_config.yaml
+python examples/canonical_eef/convert_data.py recordings
 ```
 
-Use the same `data` section in both training stages. It sets the decoder, clocks,
-subsets, and output path for normalization. [Example data configuration](data_config.yaml)
+The sample uses the future reached poses as action targets. It reads a 20 Hz recording and constructs 30 target actions over one second. For a different recording rate or location, edit `data.source` in the training YAML before computing statistics. For different field names or separate controller commands, adapt `decode_eef_episode` and `decode_observation` and set `data.source.adapter` and `adapter_modules` to your registered implementation. [Training YAML](../../configs/stage2/gear_vla_single_arm.yaml) · [Sample decoder](../../src/gear_vla/examples/minimal_rlds_adapter.py) · [RLDS interface](../../docs/online_data_pipeline.md)
 
-This example reuses the existing `sppro` policy transform. The supplied
-`data_config.yaml` selects the existing `sppro` projector branch because
-the published `gear_vla_vlm` checkpoint has a fixed projector bank. A physically
-different robot must map its data into that branch and register its own policy
-config/input/output adapter so training and deployment share controller
-coordinates. Adding a new projector name requires a newly trained checkpoint
-and is not supported by the published checkpoint loader.
+## 2. Train from Base
+
+Supply the compatible frozen dual-frame LAPA tokenizer at `artifacts/lapa/tokenizer.ckpt`. The recipe uses it to generate training targets. Then download the Base weights, compute statistics, and start training. [Base weights](https://huggingface.co/yuanzhang/GEAR-VLA/tree/main/gear_vla_base)
+
+```bash
+hf download yuanzhang/GEAR-VLA gear_vla_base/model.safetensors gear_vla_base/config.json --local-dir checkpoints
+python scripts/compute_norm_stats.py --config gear_vla_single_arm
+torchrun --standalone --nproc-per-node=8 scripts/train.py --config gear_vla_single_arm
+```
+
+The statistics command prints `normalization_complete` and writes `artifacts/my_robot/norm_stats.json`. The training command uses eight CUDA GPUs, bfloat16, and DeepSpeed ZeRO-1. At step 5000 the trainer writes `runs/gear_vla_single_arm/5000/model.safetensors` and `5000/assets/sppro/norm_stats.json` under the same run. The `sppro` directory identifies the existing state and action adapter used by this example.
+
+## 3. Serve your checkpoint
+
+Start the server after a checkpoint has been saved. It loads the highest saved step and its statistics. To select a particular step, append `--step 5000`.
+
+```bash
+python scripts/serve_policy.py --config gear_vla_single_arm --run-dir runs/gear_vla_single_arm
+```
+
+From a second terminal, send one example observation. The client prints `(30, 7)`. Each row contains an absolute target XYZ, a rotation vector in radians, and a gripper command in the adapter's convention.
+
+```bash
+python -m pip install ./packages/gear-vla-client
+python examples/canonical_eef/client.py
+```
+
+To connect your robot, replace the example's two RGB frames, measured TCP state (XYZ, WXYZ quaternion, gripper openness), seven joint positions and instruction with live values. The training adapter reads a pose matrix from disk and the serving adapter reads a quaternion from the client. Both describe the same tool in the same base frame. Match the gripper sign and control frame to your controller before executing the returned poses. [Client request](client.py) · [Serving preset](../../configs/policy/gear_vla_single_arm.yaml) · [Remote deployment](../../docs/remote_inference.md)

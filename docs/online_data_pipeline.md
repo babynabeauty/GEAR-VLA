@@ -69,7 +69,7 @@ hold targets. Explicit segment boundaries stop a chunk and mask later targets.
 
 ## Configuration
 
-The `data` section of a training YAML selects the source, robot, and statistics file. The [runnable example](../examples/canonical_eef/data_config.yaml) uses the packaged reached-EEF adapter.
+The `data` section of a training YAML selects the source, robot, and statistics file. The single-arm recipe uses the packaged reached-EEF adapter. [Recording conversion and fine-tuning](../examples/canonical_eef/README.md)
 
 ```yaml
 data:
@@ -79,14 +79,14 @@ data:
     adapter_modules: [gear_vla.examples.minimal_rlds_adapter]
     action_frequency_hz: 20.0
     video_frequency_hz: 20.0
-  robot: {kind: sppro, state_projector_name: sppro, state_projector_input_dim: 34, action_horizon: 30}
-  norm_stats: artifacts/my_robot_norm.json
+  robot: {kind: sppro, state_projector_name: sppro, is_bimanual: false, state_projector_input_dim: 34, action_horizon: 30}
+  norm_stats: artifacts/my_robot/norm_stats.json
 ```
 
 Generate masked statistics directly from the example configuration. For your own training YAML, pass its path to `--config`.
 
 ```bash
-python scripts/compute_norm_stats.py --config examples/canonical_eef/data_config.yaml
+python scripts/compute_norm_stats.py --config gear_vla_single_arm
 ```
 
 Training and normalization must use the same adapter, source action frequency,

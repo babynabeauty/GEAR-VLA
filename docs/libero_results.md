@@ -15,7 +15,7 @@ The pooled success rate is 121 ÷ 130. The **mean across suites is 94.44%**, cal
 
 ## Run the evaluator
 
-Start the policy server and run the [five-suite evaluation](../examples/libero/README.md#run-the-evaluation). It writes per-suite results under `runs/libero_eval/<suite>/` and a combined `runs/libero_eval/summary.json`. To recompute the summary from those per-suite results, run the following command.
+Serve a checkpoint from your own LIBERO fine-tuning run and run the [five-suite evaluation](../examples/libero/README.md#run-the-evaluation). It writes results for that checkpoint under `runs/libero_eval/<suite>/` and a combined `runs/libero_eval/summary.json`. To recompute the summary from those per-suite results, run the following command.
 
 ```bash
 python examples/libero/summarize_results.py --run-root runs/libero_eval --require-libero-90

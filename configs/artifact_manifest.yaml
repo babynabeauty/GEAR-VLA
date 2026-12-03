@@ -40,40 +40,25 @@ artifacts:
     description: Frozen LAPA tokenizer for online latent-action targets.
     source_url: null
     sha256: null
-  gear_vla_libero:
-    path: checkpoints/gear_vla_libero
-    kind: directory
-    required_for: [evaluate]
-    description: Final LIBERO policy for evaluation. Supply its directory or an explicit weight file with --checkpoint.
-    archived_four_suite_step: 61439
-    source_url: null
-    sha256: null
-  policy_normalization:
-    path: checkpoints/gear_vla_libero/assets/libero/norm_stats.json
-    kind: file
-    required_for: [evaluate]
-    description: Statistics paired with the evaluated policy.
-    source_url: null
-    sha256: null
   training_normalization:
     path: artifacts/libero/norm_stats.json
     kind: file
     required_for: [align, finetune, joint, suite]
-    description: Statistics for the reference LIBERO training transform.
+    description: Statistics computed from the training demonstrations with scripts/compute_norm_stats.py.
     source_url: null
     sha256: null
   finetuned_policy:
     path: null
     kind: file
-    required_for: [serve_finetune]
+    required_for: [evaluate, serve_finetune]
     supplied_via: scripts/serve_policy.py --run-dir or --checkpoint
     description: Latest or numbered weight file saved by a compatible training run.
   finetuned_normalization:
     path: null
     kind: file
-    required_for: [serve_finetune]
-    supplied_via: scripts/serve_policy.py --run-dir or the policy YAML normalization_path
-    description: The norm_stats.json paired with the selected weights.
+    required_for: [evaluate, serve_finetune]
+    supplied_via: assets/libero/norm_stats.json in the selected training checkpoint
+    description: The normalization statistics saved by the trainer with the selected weights.
   libero_rlds:
     path: data/libero_abs_rlds
     kind: directory

@@ -1,50 +1,46 @@
-# Deploy a LIBERO policy
+# Deploy your fine-tuned policy
 
-The model host runs PyTorch and holds the weights. The client sends camera images, end-effector state, and an instruction over WebSocket. You can run both processes in separate terminals on one machine or use two machines. Run shell commands from the GEAR-VLA repository root on each host.
-
-On the model host, install the [model dependencies](../README.md#installation) and place the [9B backbone](../examples/libero/README.md#prepare-the-model) in `checkpoints/gear_vla_9b/`. Start one of the servers below, depending on which policy you have.
+Run the model server on a machine with the [model dependencies and 9B backbone](../README.md#installation). The client can run on the same machine or a robot computer with the lightweight `gear-vla-client` package. Commands assume a GEAR-VLA checkout on each host.
 
 ## Serve your training checkpoint
 
-Serve step 5000 of the [general fine-tuning recipe](../examples/libero/README.md#fine-tune) on the default port, 7000.
+For the [single-arm example](../examples/canonical_eef/README.md), start the server on port 7000. It loads the latest saved step and the normalization statistics saved with it.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero --step 5000
+python scripts/serve_policy.py --config gear_vla_single_arm --run-dir runs/gear_vla_single_arm
 ```
 
-The server reads the weights and normalization statistics from the same training directory. To deploy on another host, copy these two files with their relative paths intact.
+Add `--step 5000` to select a specific training step. To move that checkpoint to another machine, copy both files under the same numbered directory. The destination model host also needs `checkpoints/gear_vla_9b/`.
 
 ```text
-runs/gear_vla_libero/5000/
+runs/gear_vla_single_arm/5000/
 ├── model.safetensors
-└── assets/libero/norm_stats.json
+└── assets/sppro/norm_stats.json
 ```
 
-Omit `--step 5000` to load the highest saved step.
-
-## Serve the evaluated policy
-
-Place the evaluated `model.safetensors` in `checkpoints/gear_vla_libero/` with its matching `assets/libero/norm_stats.json`. Use the same preset to serve a checkpoint from your own LIBERO run. [Artifact manifest](../configs/artifact_manifest.yaml)
+Pass the copied directory to the server.
 
 ```bash
-python scripts/serve_policy.py --config gear_vla_libero --checkpoint checkpoints/gear_vla_libero
+python scripts/serve_policy.py --config gear_vla_single_arm --checkpoint runs/gear_vla_single_arm/5000
 ```
 
 ## Send one observation
 
-In a second terminal, install the lightweight client and send a test observation.
+Run the matching client in a second terminal. Its sample observation contains two RGB images, a tool pose, gripper openness, seven joint positions, and a language instruction.
 
 ```bash
 python -m pip install ./packages/gear-vla-client
-python examples/libero/client.py
+python examples/canonical_eef/client.py
 ```
 
-The client sends two black RGB frames and a valid end-effector pose, then prints the server's checkpoint SHA-256 and the returned action shape. For a remote server, add `--host` followed by its hostname or IP address. The default port is 7000. [Example client](../examples/libero/client.py)
-
-The LIBERO preset returns `(15, 7) absolute_target_pose`. The model predicts 30 steps at 30 Hz. The server returns the first 15. Each row contains target XYZ, a rotation vector, and a gripper command. For a real observation, replace the two frames with external and wrist RGB images. The ten state values are the reached controller-site XYZ, the first two rotation-matrix columns in column order, and gripper openness in `[0, 1]`.
+The client prints `(30, 7)`. Each of the 30 predictions specifies target XYZ, a rotation vector, and a gripper command. To use a remote server, pass `--host` followed by its hostname or IP address. Replace the sample observation with your measurements to integrate a robot. [Client source](../examples/canonical_eef/client.py) · [Robot-side runtime](../packages/gear-vla-client/README.md)
 
 ## Run in the simulator
 
-On the simulator host, the LIBERO client builds observations from the controller and executes the returned actions. Start with the two-step rollout, then run the full suites in a separate directory. [LIBERO setup and evaluation commands](../examples/libero/README.md#run-the-evaluation)
+For a checkpoint trained with the LIBERO recipe, select the matching LIBERO preset. The trainer stores the statistics under `assets/libero/norm_stats.json` in each checkpoint. The server returns `(15, 7)` so the client can execute 15 actions before replanning. [LIBERO training and evaluation scripts](../examples/libero/README.md#run-the-evaluation)
 
-For SPPRO recordings, use the [offline inference example](../examples/sppro/README.md). A live robot integration supplies its own environment adapter for the cameras, state, and controller commands. [Client runtime interface](../packages/gear-vla-client/README.md)
+```bash
+python scripts/serve_policy.py --config gear_vla_libero --run-dir runs/gear_vla_libero
+```
+
+From a second terminal, use `python examples/libero/client.py` to check one observation or `examples/libero/run_all_suites.sh` to run the prepared simulator. For SPPRO recordings, the [offline example](../examples/sppro/README.md) accepts a saved observation.
