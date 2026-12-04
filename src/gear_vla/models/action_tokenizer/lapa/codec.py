@@ -1,4 +1,4 @@
-"""Inference-only loader for the trained dual-arm LAPA checkpoint."""
+"""Load the frozen dual-frame LAPA encoder for latent-action targets."""
 
 from __future__ import annotations
 
@@ -7,15 +7,17 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
-from PIL import Image
 import torch
+from PIL import Image
+from safetensors import safe_open
 from torch import nn
 
 from gear_vla.models.action_tokenizer.latent_action_tokenizer import LatentActionTokenConfig
+
 from .model import LatentActionQuantization
 
-
 LAPA_DUAL_CHECKPOINT_FORMAT = "lapa-dual-lightning-v1"
+_ENCODER_FORMAT = "lapa-dual-encoder-v1"
 
 
 def _sha256_file(path: Path) -> str:
@@ -59,10 +61,19 @@ class LapaDualTokenizer(nn.Module):
         state_dict = payload.get("state_dict")
         if not isinstance(state_dict, Mapping):
             raise ValueError("LAPA dual checkpoint is missing state_dict.")
-        codebooks = state_dict.get("lam.vq.codebooks")
+        encoder_only = payload.get("format") == _ENCODER_FORMAT
+        if encoder_only:
+            weights = state_dict
+        else:
+            weights = {
+                str(name).removeprefix("lam."): value
+                for name, value in state_dict.items()
+                if str(name).startswith("lam.")
+            }
+        codebooks = weights.get("vq.codebooks")
         if not torch.is_tensor(codebooks) or tuple(codebooks.shape) != (32, 32):
             raise ValueError(
-                "LAPA dual checkpoint requires lam.vq.codebooks with shape [32, 32]."
+                "LAPA dual checkpoint requires a codebook with shape [32, 32]."
             )
         global_step = int(payload.get("global_step", 0))
         if global_step <= 0:
@@ -82,30 +93,27 @@ class LapaDualTokenizer(nn.Module):
                 code_seq_len=8,
                 device="meta",
             )
-        stripped = {
-            str(name).removeprefix("lam."): value
-            for name, value in state_dict.items()
-            if str(name).startswith("lam.")
-        }
-        incompatible = model.load_state_dict(stripped, strict=False, assign=True)
-        missing = [name for name in incompatible.missing_keys if name != "vq.codebooks_used"]
-        if missing or incompatible.unexpected_keys:
-            raise RuntimeError(
-                "LAPA dual checkpoint does not match LatentActionQuantization: "
-                f"missing={missing[:8]}, unexpected={incompatible.unexpected_keys[:8]}"
-            )
-
-        # ID extraction returns before either decoder is used. Removing them
-        # keeps roughly half of the 3.9 GB training model off the target device.
+        # Lightning checkpoints include the reconstruction decoder. Validate those
+        # weights against the full model before dropping the decoder for inference.
+        if not encoder_only:
+            incompatible = model.load_state_dict(weights, strict=False, assign=True)
+            missing = [k for k in incompatible.missing_keys if k != "vq.codebooks_used"]
+            if missing or incompatible.unexpected_keys:
+                raise RuntimeError(
+                    "LAPA dual checkpoint does not match LatentActionQuantization: "
+                    f"missing={missing[:8]}, unexpected={incompatible.unexpected_keys[:8]}"
+                )
         model.dec_spatial_transformer = None
         model.to_pixels_first_frame = None
+        if encoder_only:
+            model.load_state_dict(weights, strict=True, assign=True)
         model.vq.codebooks_used = torch.zeros(32, dtype=torch.int32)
         self.model = model.eval()
         for parameter in self.model.parameters():
             parameter.requires_grad_(False)
 
         self.metadata = {
-            "format": LAPA_DUAL_CHECKPOINT_FORMAT,
+            "format": _ENCODER_FORMAT if encoder_only else LAPA_DUAL_CHECKPOINT_FORMAT,
             "codec": self.config.codec,
             "global_step": global_step,
             "artifact_hash": _sha256_file(checkpoint_path),
@@ -183,7 +191,7 @@ def _resize_lapa_frames(videos: torch.Tensor) -> torch.Tensor:
         for frame_index in range(values.shape[1]):
             image = values[batch_index, frame_index].permute(1, 2, 0).numpy()
             image = np.asarray(
-                Image.fromarray(image, mode="RGB").resize(
+                Image.fromarray(image).resize(
                     (224, 224),
                     Image.Resampling.BICUBIC,
                 ),
@@ -201,7 +209,17 @@ def load_lapa_dual_tokenizer(
     payload: Mapping[str, Any] | None = None,
 ) -> LapaDualTokenizer:
     checkpoint_path = Path(path)
-    if payload is None:
+    if payload is None and checkpoint_path.suffix == ".safetensors":
+        with safe_open(checkpoint_path, framework="pt", device="cpu") as reader:
+            header = reader.metadata() or {}
+            if header.get("format") != _ENCODER_FORMAT:
+                raise ValueError(f"Expected a {_ENCODER_FORMAT} Safetensors file.")
+            payload = {
+                "format": _ENCODER_FORMAT,
+                "global_step": header.get("global_step", 0),
+                "state_dict": {name: reader.get_tensor(name) for name in reader.keys()},
+            }
+    elif payload is None:
         payload = torch.load(
             checkpoint_path,
             map_location="cpu",

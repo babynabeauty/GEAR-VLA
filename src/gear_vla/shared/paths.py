@@ -69,7 +69,9 @@ def run_checkpoint(run: Path, step: int | None = None) -> Path:
 _LEGACY_ARTIFACTS = {
     "checkpoints/gear_vla_9b": ("checkpoints/iflybot_vlm_vggt",),
     "checkpoints/gear_vla_base/model.pt": ("checkpoints/pretrained-vla.pt",),
-    "artifacts/lapa/tokenizer.ckpt": ("artifacts/dual.ckpt",),
+    "artifacts/lapa/tokenizer.safetensors": ("artifacts/lapa/tokenizer.ckpt", "artifacts/dual.ckpt"),
+    "artifacts/lapa/tokenizer.ckpt": ("artifacts/dual.ckpt", "artifacts/lapa/tokenizer.safetensors"),
+    "artifacts/dual.ckpt": ("artifacts/lapa/tokenizer.ckpt", "artifacts/lapa/tokenizer.safetensors"),
     "artifacts/sppro/norm_stats.json": ("artifacts/sppro_norm/norm.json",),
     "artifacts/libero/norm_stats.json": ("artifacts/libero_30hz_norm_v5_reference_tail/norm.json",),
     "checkpoints/gear_vla_libero/norm_stats.json": ("checkpoints/libero_stage2_joint_latent_flow_270k/norm_stats.json",),

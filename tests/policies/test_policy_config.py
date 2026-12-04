@@ -128,6 +128,24 @@ def test_existing_assets_and_warm_start_remain_addressable(tmp_path, monkeypatch
     assert resolve_path("${GEAR_VLA_WARM_START}", root=tmp_path) == tmp_path / "new.pt"
 
 
+def test_tokenizer_paths_support_both_checkpoint_formats(tmp_path: Path) -> None:
+    current = "artifacts/lapa/tokenizer.safetensors"
+    legacy = "artifacts/lapa/tokenizer.ckpt"
+    original = "artifacts/dual.ckpt"
+    (tmp_path / current).parent.mkdir(parents=True)
+    (tmp_path / original).touch()
+    assert resolve_path(current, root=tmp_path) == tmp_path / original
+    assert resolve_path(current, root=tmp_path, allow_legacy=False) == tmp_path / current
+    (tmp_path / legacy).touch()
+    assert resolve_path(current, root=tmp_path) == tmp_path / legacy
+    (tmp_path / current).touch()
+    assert resolve_path(current, root=tmp_path) == tmp_path / current
+    (tmp_path / legacy).unlink()
+    (tmp_path / original).unlink()
+    assert resolve_path(legacy, root=tmp_path) == tmp_path / current
+    assert resolve_path(original, root=tmp_path) == tmp_path / current
+
+
 def test_policy_checkpoint_resolution_rejects_hidden_overrides(tmp_path: Path) -> None:
     pinned = tmp_path / "step-000007.pt"
     config = _policy_config(tmp_path, checkpoint_path=str(pinned))

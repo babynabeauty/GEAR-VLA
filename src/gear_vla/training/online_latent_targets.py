@@ -43,7 +43,7 @@ class OnlineLatentActionTargetEncoder:
         self.tokenizer = load_lapa_dual_tokenizer(self.tokenizer_path)
         if self.tokenizer.config != expected_config:
             raise ValueError(
-                "dual.ckpt token contract does not match model.latent_action_tokens."
+                "LAPA tokenizer configuration does not match model.latent_action_tokens."
             )
         self.tokenizer.eval()
         for parameter in self.tokenizer.parameters():
