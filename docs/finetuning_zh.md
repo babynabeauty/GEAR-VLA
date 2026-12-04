@@ -111,4 +111,4 @@ examples/libero/setup.sh ../LIBERO
 examples/libero/spatial/evaluate.sh
 ```
 
-每个任务默认运行一个回合，种子为 7。结果写入 `runs/libero/<套件 ID>/<时间戳>/summary.json`。Long 在模拟器里的套件 ID 是 `libero_10`。[项目报告的成绩](libero_results.md)
+每个任务默认运行一个回合，种子为 7。结果写入 `runs/libero/<套件 ID>/<时间戳>/summary.json`。Long 在模拟器里的套件 ID 是 `libero_10`。[论文四套成绩](libero_results.md#paper-results) · [项目五套评测记录](libero_results.md#five-suite-project-evaluation)

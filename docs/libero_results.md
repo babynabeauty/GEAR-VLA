@@ -1,6 +1,18 @@
 # LIBERO evaluation
 
-All five suites used the same GEAR-VLA policy checkpoint, with 130 rollouts in total.
+## Paper results
+
+The GEAR-VLA paper reports success rates for the four standard LIBERO suites in the `Ours` row of Table 8. [Paper, Table 8](https://arxiv.org/pdf/2606.08530v2#page=16)
+
+| Spatial | Object | Goal | Long | Four-suite average |
+| ---: | ---: | ---: | ---: | ---: |
+| 99.7% | 99.8% | 98.4% | 96.8% | **98.7%** |
+
+On LIBERO-Plus, the paper reports **88.7%** average zero-shot success across seven perturbation settings. [Paper, Table 9](https://arxiv.org/pdf/2606.08530v2#page=17)
+
+## Five-suite project evaluation
+
+The project separately evaluated one policy checkpoint across five suites, including LIBERO-90, for a total of 130 rollouts.
 
 | Suite | LIBERO name | Successful rollouts | Success rate |
 | --- | --- | ---: | ---: |

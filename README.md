@@ -81,13 +81,15 @@ Run the suite’s evaluation script with `--serve` to load its latest checkpoint
 
 ## Evaluation
 
-The project reports the following results for one policy checkpoint across all five LIBERO suites. The pooled score covers 130 rollouts. The equally weighted mean across suites is **94.44%**.
+The GEAR-VLA paper reports success rates for four standard LIBERO suites. [Paper, Table 8](https://arxiv.org/pdf/2606.08530v2#page=16)
 
-| Spatial | Object | Goal | Long | LIBERO-90 | Overall (all rollouts) |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 10/10 | 10/10 | 10/10 | 8/10 | 83/90 | **121/130 (93.08%)** |
+| Spatial | Object | Goal | Long | Four-suite average |
+| ---: | ---: | ---: | ---: | ---: |
+| 99.7% | 99.8% | 98.4% | 96.8% | **98.7%** |
 
-[Evaluation details and run records](docs/libero_results.md)
+For **LIBERO-Plus**, the paper reports **88.7%** average zero-shot success across seven perturbation settings. [Paper, Table 9](https://arxiv.org/pdf/2606.08530v2#page=17)
+
+In a separate project evaluation, **83 of 90 LIBERO-90 rollouts succeeded (92.22%)**. [Five-suite project results](docs/libero_results.md#five-suite-project-evaluation)
 
 ## Examples
 

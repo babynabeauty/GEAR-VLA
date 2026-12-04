@@ -74,7 +74,7 @@ examples/libero/setup.sh ../LIBERO
 examples/libero/spatial/evaluate.sh
 ```
 
-The default server is `127.0.0.1:7000`. On separate hosts, append `--host model-host` to the simulator command. Each evaluation runs one rollout per task with seed 7 and saves `episodes.jsonl` and `summary.json` under `runs/libero/<suite>/<timestamp>/`. Long uses the simulator ID `libero_10`. [Reported benchmark results](../../docs/libero_results.md)
+The default server is `127.0.0.1:7000`. On separate hosts, append `--host model-host` to the simulator command. Each evaluation runs one rollout per task with seed 7 and saves `episodes.jsonl` and `summary.json` under `runs/libero/<suite>/<timestamp>/`. Long uses the simulator ID `libero_10`. [Five-suite project results](../../docs/libero_results.md#five-suite-project-evaluation)
 
 ## Try training and inference on CPU
 
